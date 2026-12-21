@@ -25,7 +25,7 @@ public class OrderController {
 
     @PostMapping
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
-    public ResponseEntity<OrderDTO> createOrder(@Valid @RequestBody OrderDTO orderDTO) {
+    public ResponseEntity<OrderDTO> createOrder(@Valid @RequestBody CreateOrderRequest request) {
         User user = getAuthenticatedUser();
         if (user == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
@@ -36,8 +36,7 @@ public class OrderController {
         }
 
         try {
-            orderDTO.setUserId(user.getId()); // Force authenticated user's ID
-            Order order = orderService.createOrder(orderDTO);
+            Order order = orderService.createOrder(user.getId(), request);
             return ResponseEntity.status(HttpStatus.CREATED).body(orderMapper.toOrderDTO(order));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();

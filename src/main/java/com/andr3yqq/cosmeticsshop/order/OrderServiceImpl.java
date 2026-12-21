@@ -31,44 +31,29 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
-    public Order createOrder(OrderDTO orderDTO) {
-        if (orderDTO == null || orderDTO.getUserId() == null) {
+    public Order createOrder(Long userId, CreateOrderRequest request) {
+        if (userId == null) {
             throw new IllegalArgumentException("User ID must not be null when creating an order.");
         }
+        if (request == null || request.getPaymentMethod() == null || request.getPaymentMethod().trim().isEmpty()) {
+            throw new IllegalArgumentException("Payment method is required.");
+        }
 
-        User user = userRepository.findById(orderDTO.getUserId())
-                .orElseThrow(() -> new IllegalArgumentException("User not found with id: " + orderDTO.getUserId()));
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found with id: " + userId));
 
-        Cart cart = cartRepository.findByUserId(orderDTO.getUserId())
-                .orElseThrow(() -> new IllegalArgumentException("Cart not found for user id: " + orderDTO.getUserId()));
+        Cart cart = cartRepository.findByUserId(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Cart not found for user id: " + userId));
 
         if (cart.getCartItems() == null || cart.getCartItems().isEmpty()) {
             throw new IllegalArgumentException("Cannot place order: Cart is empty.");
         }
 
-        if (orderDTO.getPaymentMethod() == null || orderDTO.getPaymentMethod().trim().isEmpty()) {
-            throw new IllegalArgumentException("Payment method is required.");
-        }
-
         Order order = new Order();
         order.setUser(user);
-        order.setPaymentMethod(orderDTO.getPaymentMethod());
-
-        OrderStatus status = OrderStatus.PENDING;
-        if (orderDTO.getStatus() != null) {
-            try {
-                status = OrderStatus.valueOf(orderDTO.getStatus().toUpperCase());
-            } catch (IllegalArgumentException e) {
-                // Keep default PENDING
-            }
-        }
-        order.setStatus(status);
-
-        String orderNumber = orderDTO.getOrderNumber();
-        if (orderNumber == null || orderNumber.trim().isEmpty()) {
-            orderNumber = "ORD-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-        }
-        order.setOrderNumber(orderNumber);
+        order.setPaymentMethod(request.getPaymentMethod());
+        order.setStatus(OrderStatus.PENDING);
+        order.setOrderNumber(generateOrderNumber());
 
         double totalPrice = 0.0;
         List<OrderItem> orderItems = new ArrayList<>();
@@ -199,5 +184,9 @@ public class OrderServiceImpl implements OrderService {
     @Override
     public Page<Order> getAllOrders(Pageable pageable) {
         return orderRepository.findAll(pageable);
+    }
+
+    private String generateOrderNumber() {
+        return "ORD-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
     }
 }

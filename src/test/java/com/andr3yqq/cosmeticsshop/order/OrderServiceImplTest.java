@@ -52,7 +52,7 @@ class OrderServiceImplTest {
     private Cart cart;
     private Product product;
     private CartItem cartItem;
-    private OrderDTO orderDTO;
+    private CreateOrderRequest createRequest;
 
     @BeforeEach
     void setUp() {
@@ -81,9 +81,7 @@ class OrderServiceImplTest {
 
         cart.getCartItems().add(cartItem);
 
-        orderDTO = new OrderDTO();
-        orderDTO.setUserId(1L);
-        orderDTO.setPaymentMethod("CREDIT_CARD");
+        createRequest = new CreateOrderRequest("CREDIT_CARD");
     }
 
     @Test
@@ -98,13 +96,15 @@ class OrderServiceImplTest {
         });
         when(cartRepository.save(any(Cart.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Order result = orderService.createOrder(orderDTO);
+        Order result = orderService.createOrder(1L, createRequest);
 
         assertNotNull(result);
         assertEquals(5L, result.getId());
         assertEquals(user, result.getUser());
         assertEquals("CREDIT_CARD", result.getPaymentMethod());
         assertEquals(OrderStatus.PENDING, result.getStatus());
+        assertNotNull(result.getOrderNumber());
+        assertTrue(result.getOrderNumber().matches("ORD-[0-9A-F]{8}"));
         assertEquals(40.0, result.getTotalPrice());
         assertEquals(8L, product.getAvailableStock()); // Stock decremented from 10 to 8
         assertTrue(cart.getCartItems().isEmpty()); // Cart cleared
@@ -117,13 +117,21 @@ class OrderServiceImplTest {
     }
 
     @Test
+    void createOrder_BlankPaymentMethod_ThrowsException() {
+        assertThrows(IllegalArgumentException.class,
+                () -> orderService.createOrder(1L, new CreateOrderRequest("  ")));
+
+        verify(orderRepository, never()).save(any(Order.class));
+    }
+
+    @Test
     void createOrder_EmptyCart_ThrowsException() {
         cart.getCartItems().clear();
 
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(cartRepository.findByUserId(1L)).thenReturn(Optional.of(cart));
 
-        assertThrows(IllegalArgumentException.class, () -> orderService.createOrder(orderDTO));
+        assertThrows(IllegalArgumentException.class, () -> orderService.createOrder(1L, createRequest));
 
         verify(orderRepository, never()).save(any(Order.class));
     }
@@ -135,7 +143,7 @@ class OrderServiceImplTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(cartRepository.findByUserId(1L)).thenReturn(Optional.of(cart));
 
-        assertThrows(IllegalArgumentException.class, () -> orderService.createOrder(orderDTO));
+        assertThrows(IllegalArgumentException.class, () -> orderService.createOrder(1L, createRequest));
 
         verify(orderRepository, never()).save(any(Order.class));
     }
@@ -147,7 +155,7 @@ class OrderServiceImplTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(cartRepository.findByUserId(1L)).thenReturn(Optional.of(cart));
 
-        assertThrows(IllegalArgumentException.class, () -> orderService.createOrder(orderDTO));
+        assertThrows(IllegalArgumentException.class, () -> orderService.createOrder(1L, createRequest));
 
         verify(orderRepository, never()).save(any(Order.class));
     }
@@ -165,7 +173,7 @@ class OrderServiceImplTest {
             return o;
         });
 
-        Order result = orderService.createOrder(orderDTO);
+        Order result = orderService.createOrder(1L, createRequest);
 
         assertNotNull(result);
         assertEquals(0L, product.getAvailableStock());
@@ -297,7 +305,7 @@ class OrderServiceImplTest {
         when(orderRepository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
         when(cartRepository.save(any(Cart.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Order result = orderService.createOrder(orderDTO);
+        Order result = orderService.createOrder(1L, createRequest);
 
         assertEquals(40.0, result.getTotalPrice());
         assertEquals(20.0, result.getOrderItems().getFirst().getPricePerItem());

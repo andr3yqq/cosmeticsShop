@@ -122,12 +122,12 @@ class OrderControllerTest {
 
     @Test
     void createOrder_Success() throws Exception {
-        when(orderService.createOrder(any(OrderDTO.class))).thenReturn(order);
+        when(orderService.createOrder(eq(1L), any(CreateOrderRequest.class))).thenReturn(order);
         when(orderMapper.toOrderDTO(any(Order.class))).thenReturn(orderDTO);
 
         mockMvc.perform(post("/api/orders")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(orderDTO)))
+                        .content(objectMapper.writeValueAsString(new CreateOrderRequest("CREDIT_CARD"))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(10L))
                 .andExpect(jsonPath("$.orderNumber").value("ORD-12345"))
@@ -135,12 +135,39 @@ class OrderControllerTest {
     }
 
     @Test
-    void createOrder_BadRequest() throws Exception {
-        when(orderService.createOrder(any(OrderDTO.class))).thenThrow(new IllegalArgumentException("Cart is empty"));
+    void createOrder_ClientSuppliedStatusAndOrderNumber_AreNotPassedToService() throws Exception {
+        when(orderService.createOrder(eq(1L), any(CreateOrderRequest.class))).thenReturn(order);
+        when(orderMapper.toOrderDTO(any(Order.class))).thenReturn(orderDTO);
 
         mockMvc.perform(post("/api/orders")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(orderDTO)))
+                        .content("""
+                                {"paymentMethod":"CREDIT_CARD","status":"DELIVERED","orderNumber":"ORD-HACKED","userId":2}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("PENDING"));
+
+        // Only the authenticated user's id and the payment method reach the service
+        verify(orderService).createOrder(1L, new CreateOrderRequest("CREDIT_CARD"));
+    }
+
+    @Test
+    void createOrder_MissingPaymentMethod_BadRequest() throws Exception {
+        mockMvc.perform(post("/api/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+
+        verify(orderService, never()).createOrder(any(), any());
+    }
+
+    @Test
+    void createOrder_BadRequest() throws Exception {
+        when(orderService.createOrder(eq(1L), any(CreateOrderRequest.class))).thenThrow(new IllegalArgumentException("Cart is empty"));
+
+        mockMvc.perform(post("/api/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new CreateOrderRequest("CREDIT_CARD"))))
                 .andExpect(status().isBadRequest());
     }
 
