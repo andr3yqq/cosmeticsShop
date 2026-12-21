@@ -25,6 +25,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -88,7 +89,7 @@ class OrderServiceImplTest {
     void createOrder_Success() {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(cartRepository.findByUserId(1L)).thenReturn(Optional.of(cart));
-        when(productRepository.save(any(Product.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(productRepository.tryDecrementStock(10L, 2L)).thenReturn(true);
         when(orderRepository.save(any(Order.class))).thenAnswer(inv -> {
             Order o = inv.getArgument(0);
             o.setId(5L);
@@ -106,12 +107,12 @@ class OrderServiceImplTest {
         assertNotNull(result.getOrderNumber());
         assertTrue(result.getOrderNumber().matches("ORD-[0-9A-F]{8}"));
         assertEquals(40.0, result.getTotalPrice());
-        assertEquals(8L, product.getAvailableStock()); // Stock decremented from 10 to 8
         assertTrue(cart.getCartItems().isEmpty()); // Cart cleared
 
         verify(userRepository, times(1)).findById(1L);
         verify(cartRepository, times(1)).findByUserId(1L);
-        verify(productRepository, times(1)).save(product);
+        verify(productRepository, times(1)).tryDecrementStock(10L, 2L);
+        verify(productRepository, never()).save(any(Product.class));
         verify(orderRepository, times(1)).save(any(Order.class));
         verify(cartRepository, times(1)).save(cart);
     }
@@ -142,6 +143,7 @@ class OrderServiceImplTest {
 
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(cartRepository.findByUserId(1L)).thenReturn(Optional.of(cart));
+        when(productRepository.tryDecrementStock(10L, 15L)).thenReturn(false);
 
         assertThrows(IllegalArgumentException.class, () -> orderService.createOrder(1L, createRequest));
 
@@ -156,28 +158,24 @@ class OrderServiceImplTest {
         when(cartRepository.findByUserId(1L)).thenReturn(Optional.of(cart));
 
         assertThrows(IllegalArgumentException.class, () -> orderService.createOrder(1L, createRequest));
+        verify(productRepository, never()).tryDecrementStock(any(), anyLong());
 
         verify(orderRepository, never()).save(any(Order.class));
     }
 
     @Test
-    void createOrder_StockBecomesZero_UpdatesStatusToOutOfStock() {
+    void createOrder_ReservesFullRequestedQuantity() {
         cartItem.setQuantity(10); // requests all 10 items in stock
 
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(cartRepository.findByUserId(1L)).thenReturn(Optional.of(cart));
-        when(productRepository.save(any(Product.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(orderRepository.save(any(Order.class))).thenAnswer(inv -> {
-            Order o = inv.getArgument(0);
-            o.setId(5L);
-            return o;
-        });
+        when(productRepository.tryDecrementStock(10L, 10L)).thenReturn(true);
+        when(orderRepository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Order result = orderService.createOrder(1L, createRequest);
 
         assertNotNull(result);
-        assertEquals(0L, product.getAvailableStock());
-        assertEquals(ProductStatus.OUT_OF_STOCK, product.getStatus());
+        verify(productRepository).tryDecrementStock(10L, 10L);
     }
 
     @Test
@@ -225,16 +223,13 @@ class OrderServiceImplTest {
 
         when(orderRepository.findById(1L)).thenReturn(Optional.of(existingOrder));
         when(orderRepository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(productRepository.save(any(Product.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Order result = orderService.updateOrder(updateDTO);
 
         assertNotNull(result);
         assertEquals(OrderStatus.CANCELLED, result.getStatus());
-        assertEquals(8L, prod.getAvailableStock()); // Stock increased by 3 (from 5 to 8)
-        assertEquals(ProductStatus.IN_STOCK, prod.getStatus()); // Status changed back to IN_STOCK
-
-        verify(productRepository, times(1)).save(prod);
+        verify(productRepository, times(1)).restoreStock(10L, 3L);
+        verify(productRepository, never()).save(any(Product.class));
     }
 
     @Test
@@ -301,7 +296,7 @@ class OrderServiceImplTest {
         cartItem.setMomentPrice(0.01); // tampered cart price must be ignored
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(cartRepository.findByUserId(1L)).thenReturn(Optional.of(cart));
-        when(productRepository.save(any(Product.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(productRepository.tryDecrementStock(10L, 2L)).thenReturn(true);
         when(orderRepository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
         when(cartRepository.save(any(Cart.class))).thenAnswer(inv -> inv.getArgument(0));
 

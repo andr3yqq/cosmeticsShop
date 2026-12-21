@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
@@ -58,7 +59,11 @@ public class OrderServiceImpl implements OrderService {
         double totalPrice = 0.0;
         List<OrderItem> orderItems = new ArrayList<>();
 
-        for (CartItem cartItem : cart.getCartItems()) {
+        List<CartItem> cartItems = cart.getCartItems().stream()
+                .sorted(Comparator.comparing(ci -> ci.getProduct() == null ? Long.MIN_VALUE : ci.getProduct().getId()))
+                .toList();
+
+        for (CartItem cartItem : cartItems) {
             Product product = cartItem.getProduct();
             if (product == null) {
                 throw new IllegalArgumentException("Product not found for cart item.");
@@ -68,17 +73,11 @@ public class OrderServiceImpl implements OrderService {
                 throw new IllegalArgumentException("Product is delisted: " + product.getName());
             }
 
-            if (product.getAvailableStock() < cartItem.getQuantity()) {
+            // Check and decrement in one atomic UPDATE; a read-then-write here lets concurrent orders oversell.
+            if (!productRepository.tryDecrementStock(product.getId(), cartItem.getQuantity())) {
                 throw new IllegalArgumentException("Insufficient stock for product: " + product.getName() +
-                        ". Available stock: " + product.getAvailableStock() + ", requested: " + cartItem.getQuantity());
+                        ", requested: " + cartItem.getQuantity());
             }
-
-            // Decrement stock
-            product.setAvailableStock(product.getAvailableStock() - cartItem.getQuantity());
-            if (product.getAvailableStock() == 0) {
-                product.setStatus(ProductStatus.OUT_OF_STOCK);
-            }
-            productRepository.save(product);
 
             OrderItem orderItem = new OrderItem();
             orderItem.setOrder(order);
@@ -122,11 +121,7 @@ public class OrderServiceImpl implements OrderService {
                         for (OrderItem orderItem : order.getOrderItems()) {
                             Product product = orderItem.getProduct();
                             if (product != null) {
-                                product.setAvailableStock(product.getAvailableStock() + orderItem.getQuantity());
-                                if (product.getStatus() == ProductStatus.OUT_OF_STOCK && product.getAvailableStock() > 0) {
-                                    product.setStatus(ProductStatus.IN_STOCK);
-                                }
-                                productRepository.save(product);
+                                productRepository.restoreStock(product.getId(), orderItem.getQuantity());
                             }
                         }
                     }
