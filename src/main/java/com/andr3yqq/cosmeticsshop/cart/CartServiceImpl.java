@@ -53,7 +53,7 @@ public class CartServiceImpl implements CartService {
                 item.setCart(savedCart);
                 item.setProduct(product);
                 item.setQuantity(itemDTO.getQuantity());
-                item.setMomentPrice(itemDTO.getMomentPrice() != null ? itemDTO.getMomentPrice() : product.getPrice());
+                item.setMomentPrice(product.getPrice());
                 items.add(item);
             }
             savedCart.setCartItems(items);
@@ -89,7 +89,7 @@ public class CartServiceImpl implements CartService {
                 item.setCart(cart);
                 item.setProduct(product);
                 item.setQuantity(itemDTO.getQuantity());
-                item.setMomentPrice(itemDTO.getMomentPrice() != null ? itemDTO.getMomentPrice() : product.getPrice());
+                item.setMomentPrice(product.getPrice());
                 cart.getCartItems().add(item);
             }
         }
@@ -138,9 +138,7 @@ public class CartServiceImpl implements CartService {
                 .orElseThrow(() -> new IllegalArgumentException("Cart item not found with id: " + cartItemDTO.getId()));
 
         cartItem.setQuantity(cartItemDTO.getQuantity());
-        if (cartItemDTO.getMomentPrice() != null) {
-            cartItem.setMomentPrice(cartItemDTO.getMomentPrice());
-        } else if (cartItem.getProduct() != null) {
+        if (cartItem.getProduct() != null) {
             cartItem.setMomentPrice(cartItem.getProduct().getPrice());
         }
 
@@ -177,12 +175,9 @@ public class CartServiceImpl implements CartService {
 
         return cartDTO.getCartItems().stream()
                 .mapToDouble(item -> {
-                    Double price = item.getMomentPrice();
-                    if (price == null) {
-                        Product product = productRepository.findById(item.getProductId()).orElse(null);
-                        price = product != null ? product.getPrice() : 0.0;
-                    }
-                    return price * item.getQuantity();
+                    Product product = productRepository.findById(item.getProductId())
+                            .orElseThrow(() -> new IllegalArgumentException("Product not found with id: " + item.getProductId()));
+                    return product.getPrice() * item.getQuantity();
                 })
                 .sum();
     }

@@ -19,6 +19,7 @@ public interface CartMapper {
 
     @Mapping(source = "productId", target = "product.id")
     @Mapping(target = "cart", ignore = true)
+    @Mapping(target = "momentPrice", ignore = true)
     CartItem toCartItem(CartItemDTO cartItemDTO);
 
     List<CartDTO> toCartDTOList(List<Cart> carts);

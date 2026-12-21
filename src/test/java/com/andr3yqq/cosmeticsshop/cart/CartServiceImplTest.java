@@ -72,7 +72,6 @@ class CartServiceImplTest {
         cartItemDTO.setId(20L);
         cartItemDTO.setProductId(10L);
         cartItemDTO.setQuantity(2);
-        cartItemDTO.setMomentPrice(99.99);
 
         cartDTO = new CartDTO();
         cartDTO.setId(1L);
@@ -203,9 +202,22 @@ class CartServiceImplTest {
 
     @Test
     void getFullCartPrice_Success() {
+        when(productRepository.findById(10L)).thenReturn(Optional.of(product));
+
         Double price = cartService.getFullCartPrice(cartDTO);
 
         assertNotNull(price);
         assertEquals(199.98, price, 0.001);
+    }
+
+    @Test
+    void updateCart_SetsPriceFromProduct() {
+        when(cartRepository.findById(1L)).thenReturn(Optional.of(cart));
+        when(productRepository.findById(10L)).thenReturn(Optional.of(product));
+        when(cartRepository.save(any(Cart.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Cart result = cartService.updateCart(cartDTO);
+
+        assertEquals(99.99, result.getCartItems().getFirst().getMomentPrice(), 0.001);
     }
 }

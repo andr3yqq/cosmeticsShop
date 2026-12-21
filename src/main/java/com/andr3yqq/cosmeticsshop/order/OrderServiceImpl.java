@@ -99,7 +99,7 @@ public class OrderServiceImpl implements OrderService {
             orderItem.setOrder(order);
             orderItem.setProduct(product);
             orderItem.setQuantity(cartItem.getQuantity());
-            double itemPrice = cartItem.getMomentPrice() != null ? cartItem.getMomentPrice() : product.getPrice();
+            double itemPrice = product.getPrice();
             orderItem.setPricePerItem(itemPrice);
             orderItems.add(orderItem);
 
@@ -178,23 +178,20 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public Double getFullOrderPrice(OrderDTO orderDTO) {
-        if (orderDTO == null) {
-            return 0.0;
-        }
-        if (orderDTO.getTotalPrice() != null) {
-            return orderDTO.getTotalPrice();
-        }
-        if (orderDTO.getOrderItems() == null) {
+        if (orderDTO == null || orderDTO.getOrderItems() == null) {
             return 0.0;
         }
         return orderDTO.getOrderItems().stream()
                 .mapToDouble(item -> {
-                    Double price = item.getPricePerItem();
-                    if (price == null && item.getProductId() != null) {
-                        Product product = productRepository.findById(item.getProductId()).orElse(null);
-                        price = product != null ? product.getPrice() : 0.0;
+                    if (item.getProductId() == null) {
+                        throw new IllegalArgumentException("Product ID must not be null.");
                     }
-                    return (price != null ? price : 0.0) * item.getQuantity();
+                    if (item.getQuantity() == null || item.getQuantity() <= 0) {
+                        throw new IllegalArgumentException("Quantity must be greater than zero.");
+                    }
+                    Product product = productRepository.findById(item.getProductId())
+                            .orElseThrow(() -> new IllegalArgumentException("Product not found with id: " + item.getProductId()));
+                    return product.getPrice() * item.getQuantity();
                 })
                 .sum();
     }

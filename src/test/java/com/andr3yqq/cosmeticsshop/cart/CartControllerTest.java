@@ -90,7 +90,6 @@ class CartControllerTest {
         cartItemDTO.setId(20L);
         cartItemDTO.setProductId(5L);
         cartItemDTO.setQuantity(2);
-        cartItemDTO.setMomentPrice(10.0);
 
         cartDTO = new CartDTO();
         cartDTO.setId(10L);

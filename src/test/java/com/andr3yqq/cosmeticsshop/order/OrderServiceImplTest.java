@@ -258,15 +258,48 @@ class OrderServiceImplTest {
 
     @Test
     void getFullOrderPrice_Success() {
+        when(productRepository.findById(product.getId())).thenReturn(Optional.of(product));
+
         OrderItemDTO itemDTO = new OrderItemDTO();
+        itemDTO.setProductId(product.getId());
         itemDTO.setQuantity(3);
-        itemDTO.setPricePerItem(15.0);
+        itemDTO.setPricePerItem(0.01); // client price must be ignored
 
         OrderDTO dto = new OrderDTO();
+        dto.setTotalPrice(0.01); // client total must be ignored
         dto.setOrderItems(List.of(itemDTO));
 
         Double result = orderService.getFullOrderPrice(dto);
 
-        assertEquals(45.0, result);
+        assertEquals(60.0, result);
+    }
+
+    @Test
+    void getFullOrderPrice_UnknownProduct_Throws() {
+        when(productRepository.findById(999L)).thenReturn(Optional.empty());
+
+        OrderItemDTO itemDTO = new OrderItemDTO();
+        itemDTO.setProductId(999L);
+        itemDTO.setQuantity(1);
+
+        OrderDTO dto = new OrderDTO();
+        dto.setOrderItems(List.of(itemDTO));
+
+        assertThrows(IllegalArgumentException.class, () -> orderService.getFullOrderPrice(dto));
+    }
+
+    @Test
+    void createOrder_UsesCurrentProductPrice_NotStoredCartPrice() {
+        cartItem.setMomentPrice(0.01); // tampered cart price must be ignored
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(cartRepository.findByUserId(1L)).thenReturn(Optional.of(cart));
+        when(productRepository.save(any(Product.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(orderRepository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(cartRepository.save(any(Cart.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Order result = orderService.createOrder(orderDTO);
+
+        assertEquals(40.0, result.getTotalPrice());
+        assertEquals(20.0, result.getOrderItems().getFirst().getPricePerItem());
     }
 }
