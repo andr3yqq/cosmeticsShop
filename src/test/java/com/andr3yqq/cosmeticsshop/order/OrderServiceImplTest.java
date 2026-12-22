@@ -233,6 +233,81 @@ class OrderServiceImplTest {
     }
 
     @Test
+    void updateOrder_CancelledToPaid_ThrowsConflict() {
+        Order existingOrder = new Order();
+        existingOrder.setId(1L);
+        existingOrder.setStatus(OrderStatus.CANCELLED);
+
+        OrderDTO updateDTO = new OrderDTO();
+        updateDTO.setId(1L);
+        updateDTO.setStatus("PAID");
+
+        when(orderRepository.findById(1L)).thenReturn(Optional.of(existingOrder));
+
+        assertThrows(InvalidOrderStatusTransitionException.class, () -> orderService.updateOrder(updateDTO));
+        assertEquals(OrderStatus.CANCELLED, existingOrder.getStatus());
+        verify(orderRepository, never()).save(any(Order.class));
+    }
+
+    @Test
+    void updateOrder_CancelDelivered_ThrowsAndDoesNotRestoreStock() {
+        Product prod = new Product();
+        prod.setId(10L);
+
+        OrderItem orderItem = new OrderItem();
+        orderItem.setProduct(prod);
+        orderItem.setQuantity(3);
+
+        Order existingOrder = new Order();
+        existingOrder.setId(1L);
+        existingOrder.setStatus(OrderStatus.DELIVERED);
+        existingOrder.setOrderItems(List.of(orderItem));
+
+        OrderDTO updateDTO = new OrderDTO();
+        updateDTO.setId(1L);
+        updateDTO.setStatus("CANCELLED");
+
+        when(orderRepository.findById(1L)).thenReturn(Optional.of(existingOrder));
+
+        assertThrows(InvalidOrderStatusTransitionException.class, () -> orderService.updateOrder(updateDTO));
+        verify(productRepository, never()).restoreStock(anyLong(), anyLong());
+        verify(orderRepository, never()).save(any(Order.class));
+    }
+
+    @Test
+    void updateOrder_SameStatus_IsNoOp() {
+        Order existingOrder = new Order();
+        existingOrder.setId(1L);
+        existingOrder.setStatus(OrderStatus.CANCELLED);
+
+        OrderDTO updateDTO = new OrderDTO();
+        updateDTO.setId(1L);
+        updateDTO.setStatus("CANCELLED");
+
+        when(orderRepository.findById(1L)).thenReturn(Optional.of(existingOrder));
+        when(orderRepository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Order result = orderService.updateOrder(updateDTO);
+
+        assertEquals(OrderStatus.CANCELLED, result.getStatus());
+        verify(productRepository, never()).restoreStock(anyLong(), anyLong());
+    }
+
+    @Test
+    void orderStatus_AllowedTransitions() {
+        assertTrue(OrderStatus.PENDING.canTransitionTo(OrderStatus.PAID));
+        assertTrue(OrderStatus.PENDING.canTransitionTo(OrderStatus.CANCELLED));
+        assertTrue(OrderStatus.PAID.canTransitionTo(OrderStatus.SHIPPED));
+        assertTrue(OrderStatus.PAID.canTransitionTo(OrderStatus.CANCELLED));
+        assertTrue(OrderStatus.SHIPPED.canTransitionTo(OrderStatus.DELIVERED));
+
+        assertFalse(OrderStatus.CANCELLED.canTransitionTo(OrderStatus.PAID));
+        assertFalse(OrderStatus.DELIVERED.canTransitionTo(OrderStatus.CANCELLED));
+        assertFalse(OrderStatus.SHIPPED.canTransitionTo(OrderStatus.CANCELLED));
+        assertFalse(OrderStatus.PENDING.canTransitionTo(OrderStatus.SHIPPED));
+    }
+
+    @Test
     void getOrderById_Success() {
         Order order = new Order();
         order.setId(1L);

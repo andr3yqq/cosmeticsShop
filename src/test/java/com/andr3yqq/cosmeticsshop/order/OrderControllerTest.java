@@ -292,4 +292,22 @@ class OrderControllerTest {
                         .content(objectMapper.writeValueAsString(updateDTO)))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void updateOrder_Conflict_InvalidStatusTransition() throws Exception {
+        mockSecurityContext(adminUser);
+
+        OrderDTO updateDTO = new OrderDTO();
+        updateDTO.setOrderNumber("ORD-12345");
+        updateDTO.setStatus("PAID");
+
+        when(orderService.getOrderById(10L)).thenReturn(order);
+        when(orderService.updateOrder(any(OrderDTO.class)))
+                .thenThrow(new InvalidOrderStatusTransitionException(OrderStatus.CANCELLED, OrderStatus.PAID));
+
+        mockMvc.perform(put("/api/orders/10")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(updateDTO)))
+                .andExpect(status().isConflict());
+    }
 }

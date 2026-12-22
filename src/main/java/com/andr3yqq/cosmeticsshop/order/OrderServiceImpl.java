@@ -114,21 +114,27 @@ public class OrderServiceImpl implements OrderService {
                 .orElseThrow(() -> new IllegalArgumentException("Order not found with id: " + orderDTO.getId()));
 
         if (orderDTO.getStatus() != null) {
+            OrderStatus newStatus;
             try {
-                OrderStatus newStatus = OrderStatus.valueOf(orderDTO.getStatus().toUpperCase());
-                if (newStatus == OrderStatus.CANCELLED && order.getStatus() != OrderStatus.CANCELLED) {
-                    if (order.getOrderItems() != null) {
-                        for (OrderItem orderItem : order.getOrderItems()) {
-                            Product product = orderItem.getProduct();
-                            if (product != null) {
-                                productRepository.restoreStock(product.getId(), orderItem.getQuantity());
-                            }
+                newStatus = OrderStatus.valueOf(orderDTO.getStatus().toUpperCase());
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("Invalid order status: " + orderDTO.getStatus());
+            }
+
+            OrderStatus currentStatus = order.getStatus();
+            if (newStatus != currentStatus) {
+                if (!currentStatus.canTransitionTo(newStatus)) {
+                    throw new InvalidOrderStatusTransitionException(currentStatus, newStatus);
+                }
+                if (newStatus == OrderStatus.CANCELLED && order.getOrderItems() != null) {
+                    for (OrderItem orderItem : order.getOrderItems()) {
+                        Product product = orderItem.getProduct();
+                        if (product != null) {
+                            productRepository.restoreStock(product.getId(), orderItem.getQuantity());
                         }
                     }
                 }
                 order.setStatus(newStatus);
-            } catch (IllegalArgumentException e) {
-                throw new IllegalArgumentException("Invalid order status: " + orderDTO.getStatus());
             }
         }
 

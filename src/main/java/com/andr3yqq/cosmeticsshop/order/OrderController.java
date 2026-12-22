@@ -152,6 +152,8 @@ public class OrderController {
             orderDTO.setId(id);
             Order updatedOrder = orderService.updateOrder(orderDTO);
             return ResponseEntity.ok(orderMapper.toOrderDTO(updatedOrder));
+        } catch (InvalidOrderStatusTransitionException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).build();
         } catch (IllegalArgumentException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         } catch (Exception e) {
