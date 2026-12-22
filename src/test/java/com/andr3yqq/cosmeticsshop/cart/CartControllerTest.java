@@ -21,6 +21,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -82,7 +83,7 @@ class CartControllerTest {
         cartItem.setId(20L);
         cartItem.setCart(cart);
         cartItem.setQuantity(2);
-        cartItem.setMomentPrice(10.0);
+        cartItem.setMomentPrice(new BigDecimal("10.0"));
 
         cart.getCartItems().add(cartItem);
 
@@ -191,7 +192,7 @@ class CartControllerTest {
 
     @Test
     void getFullCartPrice_Success() throws Exception {
-        when(cartService.getFullCartPrice(any(CartDTO.class))).thenReturn(20.0);
+        when(cartService.getFullCartPrice(any(CartDTO.class))).thenReturn(new BigDecimal("20.0"));
 
         mockMvc.perform(post("/api/carts/price")
                         .contentType(MediaType.APPLICATION_JSON)

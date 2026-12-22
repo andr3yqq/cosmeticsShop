@@ -7,6 +7,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -29,8 +30,8 @@ public class Payment {
     private String paymentMethod;
     @Column(name = "transaction_id", nullable = false)
     private String transactionId;
-    @Column(name = "amount", nullable = false)
-    private Double amount;
+    @Column(name = "amount", nullable = false, precision = 12, scale = 2)
+    private BigDecimal amount;
     @Column(name = "currency", nullable = false)
     private String currency;
     private LocalDateTime createdAt;

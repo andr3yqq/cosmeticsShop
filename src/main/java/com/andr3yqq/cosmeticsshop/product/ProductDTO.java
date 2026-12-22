@@ -1,6 +1,7 @@
 package com.andr3yqq.cosmeticsshop.product;
 
 import com.andr3yqq.cosmeticsshop.image.ImageDTO;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -8,6 +9,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -29,10 +31,11 @@ public class ProductDTO {
     private String description;
 
     @PositiveOrZero(message = "Price must be greater than or equal to zero")
-    private Double price;
+    @Digits(integer = 10, fraction = 2, message = "Price must have at most 10 integer digits and 2 decimal places")
+    private BigDecimal price;
 
     @PositiveOrZero(message = "Last price must be greater than or equal to zero")
-    private Double lastPrice;
+    private BigDecimal lastPrice;
 
     @PositiveOrZero(message = "Stock must be greater than or equal to zero")
     private Long availableStock;

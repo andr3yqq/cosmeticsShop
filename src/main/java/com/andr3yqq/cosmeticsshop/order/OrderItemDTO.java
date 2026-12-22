@@ -6,6 +6,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
@@ -16,5 +18,5 @@ public class OrderItemDTO {
     @Positive(message = "Quantity must be greater than zero")
     private Integer quantity;
     @PositiveOrZero(message = "Price must be greater than or equal to zero")
-    private Double pricePerItem;
+    private BigDecimal pricePerItem;
 }

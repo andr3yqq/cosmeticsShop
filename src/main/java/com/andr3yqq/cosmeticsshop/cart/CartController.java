@@ -12,6 +12,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
+
 @RestController
 @RequestMapping("/api/carts")
 @RequiredArgsConstructor
@@ -173,7 +175,7 @@ public class CartController {
 
     @PostMapping("/price")
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
-    public ResponseEntity<Double> getFullCartPrice(@RequestBody CartDTO cartDTO) {
+    public ResponseEntity<BigDecimal> getFullCartPrice(@RequestBody CartDTO cartDTO) {
         User user = getAuthenticatedUser();
         if (user == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
@@ -191,7 +193,7 @@ public class CartController {
                 }
             }
 
-            Double price = cartService.getFullCartPrice(cartDTO);
+            BigDecimal price = cartService.getFullCartPrice(cartDTO);
             return ResponseEntity.ok(price);
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();

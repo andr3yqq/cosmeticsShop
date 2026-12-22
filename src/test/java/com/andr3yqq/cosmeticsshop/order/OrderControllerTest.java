@@ -23,6 +23,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -86,7 +87,7 @@ class OrderControllerTest {
         order.setUser(user);
         order.setOrderNumber("ORD-12345");
         order.setStatus(OrderStatus.PENDING);
-        order.setTotalPrice(40.0);
+        order.setTotalPrice(new BigDecimal("40.0"));
         order.setPaymentMethod("CREDIT_CARD");
         order.setOrderItems(new ArrayList<>());
 
@@ -95,7 +96,7 @@ class OrderControllerTest {
         orderDTO.setUserId(1L);
         orderDTO.setOrderNumber("ORD-12345");
         orderDTO.setStatus("PENDING");
-        orderDTO.setTotalPrice(40.0);
+        orderDTO.setTotalPrice(new BigDecimal("40.0"));
         orderDTO.setPaymentMethod("CREDIT_CARD");
         orderDTO.setOrderItems(new ArrayList<>());
 

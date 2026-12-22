@@ -10,6 +10,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -45,7 +46,7 @@ class ProductServiceImplImageTest {
         productDTO.setSku("SKU-123");
         productDTO.setBrand("Loreal");
         productDTO.setName("Hydrating Cream");
-        productDTO.setPrice(25.99);
+        productDTO.setPrice(new BigDecimal("25.99"));
         productDTO.setAvailableStock(100L);
         productDTO.setCategory("SKINCARE");
         productDTO.setStatus("IN_STOCK");
@@ -57,7 +58,7 @@ class ProductServiceImplImageTest {
                 "Loreal",
                 "Hydrating Cream",
                 "Deep hydrating cream for face",
-                25.99,
+                new BigDecimal("25.99"),
                 100L,
                 ProductStatus.IN_STOCK,
                 ProductCategory.SKINCARE

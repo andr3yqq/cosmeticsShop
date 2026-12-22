@@ -14,6 +14,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -56,7 +57,7 @@ public class OrderServiceImpl implements OrderService {
         order.setStatus(OrderStatus.PENDING);
         order.setOrderNumber(generateOrderNumber());
 
-        double totalPrice = 0.0;
+        BigDecimal totalPrice = BigDecimal.ZERO;
         List<OrderItem> orderItems = new ArrayList<>();
 
         List<CartItem> cartItems = cart.getCartItems().stream()
@@ -83,11 +84,11 @@ public class OrderServiceImpl implements OrderService {
             orderItem.setOrder(order);
             orderItem.setProduct(product);
             orderItem.setQuantity(cartItem.getQuantity());
-            double itemPrice = product.getPrice();
+            BigDecimal itemPrice = product.getPrice();
             orderItem.setPricePerItem(itemPrice);
             orderItems.add(orderItem);
 
-            totalPrice += itemPrice * cartItem.getQuantity();
+            totalPrice = totalPrice.add(itemPrice.multiply(BigDecimal.valueOf(cartItem.getQuantity())));
         }
 
         order.setTotalPrice(totalPrice);
@@ -163,12 +164,12 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
-    public Double getFullOrderPrice(OrderDTO orderDTO) {
+    public BigDecimal getFullOrderPrice(OrderDTO orderDTO) {
         if (orderDTO == null || orderDTO.getOrderItems() == null) {
-            return 0.0;
+            return BigDecimal.ZERO;
         }
         return orderDTO.getOrderItems().stream()
-                .mapToDouble(item -> {
+                .map(item -> {
                     if (item.getProductId() == null) {
                         throw new IllegalArgumentException("Product ID must not be null.");
                     }
@@ -177,9 +178,9 @@ public class OrderServiceImpl implements OrderService {
                     }
                     Product product = productRepository.findById(item.getProductId())
                             .orElseThrow(() -> new IllegalArgumentException("Product not found with id: " + item.getProductId()));
-                    return product.getPrice() * item.getQuantity();
+                    return product.getPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
                 })
-                .sum();
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     @Override

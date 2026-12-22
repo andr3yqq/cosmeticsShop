@@ -15,6 +15,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 import com.andr3yqq.cosmeticsshop.config.SecurityConfig;
 
+import java.math.BigDecimal;
 import java.util.List;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -59,7 +60,7 @@ class ProductControllerSecurityTest {
         productDTO.setSku("SKU-123");
         productDTO.setBrand("Loreal");
         productDTO.setName("Hydrating Cream");
-        productDTO.setPrice(25.99);
+        productDTO.setPrice(new BigDecimal("25.99"));
         productDTO.setAvailableStock(100L);
         productDTO.setCategory("SKINCARE");
         productDTO.setStatus("IN_STOCK");
@@ -69,7 +70,7 @@ class ProductControllerSecurityTest {
                 "Loreal",
                 "Hydrating Cream",
                 "Deep hydrating cream",
-                25.99,
+                new BigDecimal("25.99"),
                 100L,
                 ProductStatus.IN_STOCK,
                 ProductCategory.SKINCARE

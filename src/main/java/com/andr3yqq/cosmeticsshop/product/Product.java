@@ -7,6 +7,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -32,11 +33,11 @@ public class Product {
 
     private String description;
 
-    @Column(name="price", nullable = false)
-    private Double price;
+    @Column(name="price", nullable = false, precision = 12, scale = 2)
+    private BigDecimal price;
 
-    @Column(name="last_price", nullable = false)
-    private Double lastPrice;
+    @Column(name="last_price", nullable = false, precision = 12, scale = 2)
+    private BigDecimal lastPrice;
 
     @Column(name="available_stock", nullable = false)
     private Long availableStock;
@@ -59,7 +60,7 @@ public class Product {
     @ElementCollection
     private List<String> features;
 
-    public Product(String sku, String brand, String name, String description, Double price, Long availableStock, ProductStatus status, ProductCategory category) {
+    public Product(String sku, String brand, String name, String description, BigDecimal price, Long availableStock, ProductStatus status, ProductCategory category) {
         this.sku = sku;
         this.brand = brand;
         this.name = name;

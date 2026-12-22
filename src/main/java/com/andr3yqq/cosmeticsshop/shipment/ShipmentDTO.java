@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Data
@@ -19,7 +20,7 @@ public class ShipmentDTO {
     private String shippingProvider;
     @NotNull(message = "Status cannot be null")
     private String status;
-    private Double shippingCost;
+    private BigDecimal shippingCost;
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

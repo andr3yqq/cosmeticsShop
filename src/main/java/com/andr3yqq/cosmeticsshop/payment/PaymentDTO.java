@@ -6,6 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Data
@@ -21,7 +22,7 @@ public class PaymentDTO {
     @NotNull(message = "Transaction ID cannot be null")
     private String transactionId;
     @PositiveOrZero(message = "Amount must be greater than or equal to zero")
-    private Double amount;
+    private BigDecimal amount;
     @NotNull(message = "Currency cannot be null")
     private String currency;
     private LocalDateTime createdAt;

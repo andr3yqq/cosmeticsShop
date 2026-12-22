@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -17,7 +18,7 @@ public class OrderDTO {
     private String orderNumber;
     private String status;
     @PositiveOrZero(message = "Total price must be greater than or equal to zero")
-    private Double totalPrice;
+    private BigDecimal totalPrice;
     private String paymentMethod;
     private List<OrderItemDTO> orderItems;
     private LocalDateTime createdAt;

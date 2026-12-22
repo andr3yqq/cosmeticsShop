@@ -7,6 +7,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
+
 @Entity
 @Getter
 @Setter
@@ -25,6 +27,6 @@ public class OrderItem {
     private Product product;
     @Column(name = "quantity", nullable = false)
     private Integer quantity;
-    @Column(name = "price_per_item", nullable = false)
-    private Double pricePerItem;
+    @Column(name = "price_per_item", nullable = false, precision = 12, scale = 2)
+    private BigDecimal pricePerItem;
 }

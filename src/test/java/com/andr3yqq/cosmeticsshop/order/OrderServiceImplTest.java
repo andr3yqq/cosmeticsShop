@@ -19,6 +19,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -64,7 +65,7 @@ class OrderServiceImplTest {
         product = new Product();
         product.setId(10L);
         product.setName("Moisturizer");
-        product.setPrice(20.0);
+        product.setPrice(new BigDecimal("20.0"));
         product.setAvailableStock(10L);
         product.setStatus(ProductStatus.IN_STOCK);
 
@@ -78,7 +79,7 @@ class OrderServiceImplTest {
         cartItem.setCart(cart);
         cartItem.setProduct(product);
         cartItem.setQuantity(2);
-        cartItem.setMomentPrice(20.0);
+        cartItem.setMomentPrice(new BigDecimal("20.0"));
 
         cart.getCartItems().add(cartItem);
 
@@ -106,7 +107,7 @@ class OrderServiceImplTest {
         assertEquals(OrderStatus.PENDING, result.getStatus());
         assertNotNull(result.getOrderNumber());
         assertTrue(result.getOrderNumber().matches("ORD-[0-9A-F]{8}"));
-        assertEquals(40.0, result.getTotalPrice());
+        assertEquals(new BigDecimal("40.0"), result.getTotalPrice());
         assertTrue(cart.getCartItems().isEmpty()); // Cart cleared
 
         verify(userRepository, times(1)).findById(1L);
@@ -341,15 +342,15 @@ class OrderServiceImplTest {
         OrderItemDTO itemDTO = new OrderItemDTO();
         itemDTO.setProductId(product.getId());
         itemDTO.setQuantity(3);
-        itemDTO.setPricePerItem(0.01); // client price must be ignored
+        itemDTO.setPricePerItem(new BigDecimal("0.01")); // client price must be ignored
 
         OrderDTO dto = new OrderDTO();
-        dto.setTotalPrice(0.01); // client total must be ignored
+        dto.setTotalPrice(new BigDecimal("0.01")); // client total must be ignored
         dto.setOrderItems(List.of(itemDTO));
 
-        Double result = orderService.getFullOrderPrice(dto);
+        BigDecimal result = orderService.getFullOrderPrice(dto);
 
-        assertEquals(60.0, result);
+        assertEquals(new BigDecimal("60.0"), result);
     }
 
     @Test
@@ -368,7 +369,7 @@ class OrderServiceImplTest {
 
     @Test
     void createOrder_UsesCurrentProductPrice_NotStoredCartPrice() {
-        cartItem.setMomentPrice(0.01); // tampered cart price must be ignored
+        cartItem.setMomentPrice(new BigDecimal("0.01")); // tampered cart price must be ignored
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(cartRepository.findByUserId(1L)).thenReturn(Optional.of(cart));
         when(productRepository.tryDecrementStock(10L, 2L)).thenReturn(true);
@@ -377,7 +378,7 @@ class OrderServiceImplTest {
 
         Order result = orderService.createOrder(1L, createRequest);
 
-        assertEquals(40.0, result.getTotalPrice());
-        assertEquals(20.0, result.getOrderItems().getFirst().getPricePerItem());
+        assertEquals(new BigDecimal("40.0"), result.getTotalPrice());
+        assertEquals(new BigDecimal("20.0"), result.getOrderItems().getFirst().getPricePerItem());
     }
 }

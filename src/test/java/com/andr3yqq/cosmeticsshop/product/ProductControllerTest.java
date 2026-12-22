@@ -10,6 +10,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.math.BigDecimal;
 import java.util.List;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -57,7 +58,7 @@ class ProductControllerTest {
         productDTO.setBrand("Loreal");
         productDTO.setName("Hydrating Cream");
         productDTO.setDescription("Deep hydrating cream");
-        productDTO.setPrice(25.99);
+        productDTO.setPrice(new BigDecimal("25.99"));
         productDTO.setAvailableStock(100L);
         productDTO.setCategory("SKINCARE");
         productDTO.setStatus("IN_STOCK");
@@ -67,7 +68,7 @@ class ProductControllerTest {
                 "Loreal",
                 "Hydrating Cream",
                 "Deep hydrating cream",
-                25.99,
+                new BigDecimal("25.99"),
                 100L,
                 ProductStatus.IN_STOCK,
                 ProductCategory.SKINCARE

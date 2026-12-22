@@ -15,6 +15,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -49,8 +50,8 @@ class ProductServiceImplTest {
         productDTO.setBrand("Loreal");
         productDTO.setName("Hydrating Cream");
         productDTO.setDescription("Deep hydrating cream for face");
-        productDTO.setPrice(25.99);
-        productDTO.setLastPrice(25.99);
+        productDTO.setPrice(new BigDecimal("25.99"));
+        productDTO.setLastPrice(new BigDecimal("25.99"));
         productDTO.setAvailableStock(100L);
         productDTO.setCategory("SKINCARE");
         productDTO.setStatus("IN_STOCK");
@@ -62,7 +63,7 @@ class ProductServiceImplTest {
                 "Loreal",
                 "Hydrating Cream",
                 "Deep hydrating cream for face",
-                25.99,
+                new BigDecimal("25.99"),
                 100L,
                 ProductStatus.IN_STOCK,
                 ProductCategory.SKINCARE
@@ -118,14 +119,14 @@ class ProductServiceImplTest {
         when(productRepository.findById(1L)).thenReturn(Optional.of(product));
         when(productRepository.save(any(Product.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        productDTO.setPrice(29.99); // Price change
+        productDTO.setPrice(new BigDecimal("29.99")); // Price change
         productDTO.setFeatures(List.of("Organic", "Fragrance-free", "Sensitive Skin"));
 
         Product updatedProduct = productService.updateProduct(productDTO);
 
         assertNotNull(updatedProduct);
-        assertEquals(29.99, updatedProduct.getPrice());
-        assertEquals(25.99, updatedProduct.getLastPrice()); // Verify last price updated
+        assertEquals(new BigDecimal("29.99"), updatedProduct.getPrice());
+        assertEquals(new BigDecimal("25.99"), updatedProduct.getLastPrice()); // Verify last price updated
         assertEquals(3, updatedProduct.getFeatures().size());
         assertEquals(1, updatedProduct.getImages().size());
         assertEquals(updatedProduct, updatedProduct.getImages().getFirst().getProduct());

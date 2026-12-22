@@ -11,6 +11,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -57,14 +58,14 @@ class CartServiceImplTest {
 
         product = new Product();
         product.setId(10L);
-        product.setPrice(99.99);
+        product.setPrice(new BigDecimal("99.99"));
 
         cartItem = new CartItem();
         cartItem.setId(20L);
         cartItem.setCart(cart);
         cartItem.setProduct(product);
         cartItem.setQuantity(2);
-        cartItem.setMomentPrice(99.99);
+        cartItem.setMomentPrice(new BigDecimal("99.99"));
 
         cart.getCartItems().add(cartItem);
 
@@ -204,10 +205,10 @@ class CartServiceImplTest {
     void getFullCartPrice_Success() {
         when(productRepository.findById(10L)).thenReturn(Optional.of(product));
 
-        Double price = cartService.getFullCartPrice(cartDTO);
+        BigDecimal price = cartService.getFullCartPrice(cartDTO);
 
         assertNotNull(price);
-        assertEquals(199.98, price, 0.001);
+        assertEquals(new BigDecimal("199.98"), price);
     }
 
     @Test
@@ -218,6 +219,6 @@ class CartServiceImplTest {
 
         Cart result = cartService.updateCart(cartDTO);
 
-        assertEquals(99.99, result.getCartItems().getFirst().getMomentPrice(), 0.001);
+        assertEquals(new BigDecimal("99.99"), result.getCartItems().getFirst().getMomentPrice());
     }
 }

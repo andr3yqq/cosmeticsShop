@@ -18,6 +18,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -60,7 +61,7 @@ class OrderServiceConcurrencyTest {
     void twoConcurrentOrdersForLastUnit_onlyOneSucceeds() throws Exception {
         Product product = productRepository.save(new Product(
                 "SKU-" + UUID.randomUUID(), "Brand", "Last Lipstick", "desc",
-                15.0, 1L, ProductStatus.IN_STOCK, ProductCategory.values()[0]));
+                new BigDecimal("15.0"), 1L, ProductStatus.IN_STOCK, ProductCategory.values()[0]));
 
         Long buyerA = createUserWithCart(product, 1);
         Long buyerB = createUserWithCart(product, 1);

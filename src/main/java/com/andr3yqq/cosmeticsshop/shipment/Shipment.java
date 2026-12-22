@@ -1,6 +1,5 @@
 package com.andr3yqq.cosmeticsshop.shipment;
 
-import com.andr3yqq.cosmeticsshop.address.Address;
 import com.andr3yqq.cosmeticsshop.order.Order;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -8,6 +7,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -30,7 +30,8 @@ public class Shipment {
     @Column(name = "status", nullable = false)
     @Enumerated(EnumType.STRING)
     private ShipmentStatus status;
-    private Double shippingCost;
+    @Column(precision = 12, scale = 2)
+    private BigDecimal shippingCost;
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

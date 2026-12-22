@@ -8,6 +8,7 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -168,17 +169,17 @@ public class CartServiceImpl implements CartService {
     }
 
     @Override
-    public Double getFullCartPrice(CartDTO cartDTO) {
+    public BigDecimal getFullCartPrice(CartDTO cartDTO) {
         if (cartDTO == null || cartDTO.getCartItems() == null) {
-            return 0.0;
+            return BigDecimal.ZERO;
         }
 
         return cartDTO.getCartItems().stream()
-                .mapToDouble(item -> {
+                .map(item -> {
                     Product product = productRepository.findById(item.getProductId())
                             .orElseThrow(() -> new IllegalArgumentException("Product not found with id: " + item.getProductId()));
-                    return product.getPrice() * item.getQuantity();
+                    return product.getPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
                 })
-                .sum();
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 }
