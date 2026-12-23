@@ -144,17 +144,20 @@ public class UserServiceImpl implements UserService {
     public User updateUser(UserDTO userDTO) {
         User user = userRepository.findById(userDTO.getId()).orElse(null);
         if (user != null) {
-            user.setEmail(userDTO.getEmail());
             user.setFirstName(userDTO.getFirstName());
             user.setLastName(userDTO.getLastName());
             user.setPhoneNumber(userDTO.getPhoneNumber());
-            user.setActive(userDTO.isActive());
 
-            // Only allow role updates if the active requester has ROLE_ADMIN authority
+            // Email (used to match Auth0 logins), active flag and role are admin-only
             Authentication authentication =
                     SecurityContextHolder.getContext().getAuthentication();
             boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
                     .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+
+            if (isAdmin) {
+                user.setEmail(userDTO.getEmail());
+                user.setActive(userDTO.isActive());
+            }
 
             if (userDTO.getRole() != null && isAdmin) {
                 Role role = roleRepository.getRoleByName(userDTO.getRole());

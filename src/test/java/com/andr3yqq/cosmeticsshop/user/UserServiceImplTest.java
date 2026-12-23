@@ -181,6 +181,21 @@ class UserServiceImplTest {
     }
 
     @Test
+    void updateUser_NonAdmin_CannotChangeEmailOrActive() {
+        userDTO.setEmail("victim@example.com");
+        userDTO.setActive(false);
+        userDTO.setFirstName("Jane");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.save(any(User.class))).thenReturn(user);
+
+        User updatedUser = userService.updateUser(userDTO);
+
+        assertEquals("test@example.com", updatedUser.getEmail());
+        assertTrue(updatedUser.isActive());
+        assertEquals("Jane", updatedUser.getFirstName());
+    }
+
+    @Test
     void updateUser_Admin_Success_WithRoleUpdate() {
         // Mock authentication context for ADMIN user
         Authentication authentication = mock(Authentication.class);
@@ -193,6 +208,8 @@ class UserServiceImplTest {
         try {
             Role adminRole = new Role(2L, "ROLE_ADMIN", LocalDateTime.now(), LocalDateTime.now());
             userDTO.setRole("ROLE_ADMIN");
+            userDTO.setEmail("changed@example.com");
+            userDTO.setActive(false);
 
             when(userRepository.findById(1L)).thenReturn(Optional.of(user));
             when(roleRepository.getRoleByName("ROLE_ADMIN")).thenReturn(adminRole);
@@ -201,6 +218,8 @@ class UserServiceImplTest {
             User updatedUser = userService.updateUser(userDTO);
 
             assertNotNull(updatedUser);
+            assertEquals("changed@example.com", updatedUser.getEmail());
+            assertFalse(updatedUser.isActive());
             verify(roleRepository, times(1)).getRoleByName("ROLE_ADMIN");
             verify(userRepository, times(1)).save(any(User.class));
         } finally {
