@@ -1,6 +1,5 @@
 package com.andr3yqq.cosmeticsshop.user;
 
-import com.andr3yqq.cosmeticsshop.address.AddressRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -21,7 +20,6 @@ public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
-    private final AddressRepository addressRepository;
 
     @Override
     public User getOrCreateUserFromJwt(Jwt jwt) {
@@ -166,12 +164,6 @@ public class UserServiceImpl implements UserService {
                     role = roleRepository.save(role);
                 }
                 user.setRole(role);
-            }
-
-            if (userDTO.getAddressId() != null) {
-                addressRepository.findById(userDTO.getAddressId()).ifPresent(user::setAddress);
-            } else {
-                user.setAddress(null);
             }
 
             return userRepository.save(user);

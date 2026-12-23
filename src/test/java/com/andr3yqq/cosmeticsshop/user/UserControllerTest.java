@@ -66,7 +66,6 @@ class UserControllerTest {
         userDTO.setLastName("Doe");
         userDTO.setPhoneNumber("123456789");
         userDTO.setRole("ROLE_USER");
-        userDTO.setAddressId(null);
         userDTO.setActive(true);
 
         user = new User("test@example.com", "encodedPassword", "John", "Doe");

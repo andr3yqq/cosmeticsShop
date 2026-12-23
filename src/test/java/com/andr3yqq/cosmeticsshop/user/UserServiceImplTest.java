@@ -1,7 +1,6 @@
 package com.andr3yqq.cosmeticsshop.user;
 
 import com.andr3yqq.cosmeticsshop.address.Address;
-import com.andr3yqq.cosmeticsshop.address.AddressRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,9 +34,6 @@ class UserServiceImplTest {
     @Mock
     private RoleRepository roleRepository;
 
-    @Mock
-    private AddressRepository addressRepository;
-
     @InjectMocks
     private UserServiceImpl userService;
 
@@ -59,7 +55,6 @@ class UserServiceImplTest {
         userDTO.setLastName("Doe");
         userDTO.setPhoneNumber("123456789");
         userDTO.setRole("ROLE_USER");
-        userDTO.setAddressId(2L);
         userDTO.setActive(true);
 
         user = new User("test@example.com", "encodedPassword", "John", "Doe");
@@ -176,12 +171,12 @@ class UserServiceImplTest {
     @Test
     void updateUser_Success() {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-        when(addressRepository.findById(2L)).thenReturn(Optional.of(address));
         when(userRepository.save(any(User.class))).thenReturn(user);
 
         User updatedUser = userService.updateUser(userDTO);
 
         assertNotNull(updatedUser);
+        assertSame(address, updatedUser.getAddress(), "profile update must not change the address");
         verify(userRepository, times(1)).save(any(User.class));
     }
 
@@ -201,7 +196,6 @@ class UserServiceImplTest {
 
             when(userRepository.findById(1L)).thenReturn(Optional.of(user));
             when(roleRepository.getRoleByName("ROLE_ADMIN")).thenReturn(adminRole);
-            when(addressRepository.findById(2L)).thenReturn(Optional.of(address));
             when(userRepository.save(any(User.class))).thenReturn(user);
 
             User updatedUser = userService.updateUser(userDTO);
