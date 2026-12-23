@@ -2,7 +2,6 @@ package com.andr3yqq.cosmeticsshop.cart;
 
 import com.andr3yqq.cosmeticsshop.product.Product;
 import com.andr3yqq.cosmeticsshop.product.ProductRepository;
-import com.andr3yqq.cosmeticsshop.user.User;
 import com.andr3yqq.cosmeticsshop.user.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -11,7 +10,6 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -30,7 +28,7 @@ public class CartServiceImpl implements CartService {
             throw new IllegalArgumentException("User ID must not be null when creating a cart.");
         }
 
-        User user = userRepository.findById(cartDTO.getUserId())
+        userRepository.findById(cartDTO.getUserId())
                 .orElseThrow(() -> new IllegalArgumentException("User not found with id: " + cartDTO.getUserId()));
 
         Optional<Cart> existingCart = cartRepository.findByUserId(cartDTO.getUserId());
@@ -38,30 +36,28 @@ public class CartServiceImpl implements CartService {
             return existingCart.get();
         }
 
-        Cart cart = new Cart();
-        cart.setUser(user);
-        cart.setUpdatedAt(LocalDateTime.now());
-        cart.setCartItems(new ArrayList<>());
-
-        Cart savedCart = cartRepository.save(cart);
+        boolean created = cartRepository.insertIfAbsent(cartDTO.getUserId()) == 1;
+        Cart cart = cartRepository.findByUserId(cartDTO.getUserId())
+                .orElseThrow(() -> new IllegalStateException("Cart not found for user id: " + cartDTO.getUserId()));
+        if (!created) {
+            return cart;
+        }
 
         if (cartDTO.getCartItems() != null && !cartDTO.getCartItems().isEmpty()) {
-            List<CartItem> items = new ArrayList<>();
             for (CartItemDTO itemDTO : cartDTO.getCartItems()) {
                 Product product = productRepository.findById(itemDTO.getProductId())
                         .orElseThrow(() -> new IllegalArgumentException("Product not found with id: " + itemDTO.getProductId()));
                 CartItem item = new CartItem();
-                item.setCart(savedCart);
+                item.setCart(cart);
                 item.setProduct(product);
                 item.setQuantity(itemDTO.getQuantity());
                 item.setMomentPrice(product.getPrice());
-                items.add(item);
+                cart.getCartItems().add(item);
             }
-            savedCart.setCartItems(items);
-            return cartRepository.save(savedCart);
+            return cartRepository.save(cart);
         }
 
-        return savedCart;
+        return cart;
     }
 
     @Override

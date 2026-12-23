@@ -86,14 +86,27 @@ class CartServiceImplTest {
         newCartDTO.setUserId(1L);
 
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-        when(cartRepository.findByUserId(1L)).thenReturn(Optional.empty());
-        when(cartRepository.save(any(Cart.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(cartRepository.findByUserId(1L)).thenReturn(Optional.empty(), Optional.of(cart));
+        when(cartRepository.insertIfAbsent(1L)).thenReturn(1);
 
         Cart result = cartService.createCart(newCartDTO);
 
-        assertNotNull(result);
+        assertSame(cart, result);
         assertEquals(user, result.getUser());
-        verify(cartRepository, times(1)).save(any(Cart.class));
+        verify(cartRepository, times(1)).insertIfAbsent(1L);
+    }
+
+    @Test
+    void createCart_CreatedByParallelRequest_ReturnsThatCartUnchanged() {
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(cartRepository.findByUserId(1L)).thenReturn(Optional.empty(), Optional.of(cart));
+        when(cartRepository.insertIfAbsent(1L)).thenReturn(0);
+
+        Cart result = cartService.createCart(cartDTO);
+
+        assertSame(cart, result);
+        assertEquals(List.of(cartItem), result.getCartItems());
+        verify(cartRepository, never()).save(any(Cart.class));
     }
 
     @Test

@@ -16,7 +16,8 @@ import java.util.List;
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
-@Table(name = "carts")
+@Table(name = "carts", uniqueConstraints =
+        @UniqueConstraint(name = "uk_carts_user_id", columnNames = "user_id"))
 public class Cart {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

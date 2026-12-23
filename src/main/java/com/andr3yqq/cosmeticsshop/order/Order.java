@@ -18,7 +18,8 @@ import java.util.List;
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
-@Table(name = "orders")
+@Table(name = "orders", uniqueConstraints =
+        @UniqueConstraint(name = "uk_orders_order_number", columnNames = "order_number"))
 public class Order {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
