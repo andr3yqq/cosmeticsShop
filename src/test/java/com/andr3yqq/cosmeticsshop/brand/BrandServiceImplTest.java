@@ -1,5 +1,6 @@
 package com.andr3yqq.cosmeticsshop.brand;
 
+import com.andr3yqq.cosmeticsshop.exception.NotFoundException;
 import com.andr3yqq.cosmeticsshop.image.Image;
 import com.andr3yqq.cosmeticsshop.image.ImageRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -100,7 +101,7 @@ class BrandServiceImplTest {
     void updateBrand_NotFound_ThrowsException() {
         when(brandRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () -> brandService.updateBrand(brandDTO));
+        assertThrows(NotFoundException.class, () -> brandService.updateBrand(brandDTO));
         verify(brandRepository, never()).save(any());
     }
 
@@ -141,5 +142,13 @@ class BrandServiceImplTest {
         brandService.deleteBrand(1L);
 
         verify(brandRepository, times(1)).delete(brand);
+    }
+
+    @Test
+    void deleteBrand_NotFound_ThrowsException() {
+        when(brandRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThrows(NotFoundException.class, () -> brandService.deleteBrand(999L));
+        verify(brandRepository, never()).delete(any());
     }
 }

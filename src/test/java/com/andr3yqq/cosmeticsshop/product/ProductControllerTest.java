@@ -164,4 +164,14 @@ class ProductControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].name").value("Hydrating Cream"));
     }
+
+    @Test
+    void allProductsByCategory_UnknownCategory_ReturnsBadRequest() throws Exception {
+        when(productService.getProductsByCategory(eq("foo"), any(Pageable.class)))
+                .thenThrow(new IllegalArgumentException("Invalid product category: foo"));
+
+        mockMvc.perform(get("/api/products/category/foo"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Invalid product category: foo"));
+    }
 }

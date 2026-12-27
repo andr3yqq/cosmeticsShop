@@ -1,5 +1,6 @@
 package com.andr3yqq.cosmeticsshop.image;
 
+import com.andr3yqq.cosmeticsshop.exception.NotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -75,7 +76,7 @@ class ImageServiceImplTest {
     void updateImage_NotFound_ThrowsException() {
         when(imageRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () -> imageService.updateImage(imageDTO));
+        assertThrows(NotFoundException.class, () -> imageService.updateImage(imageDTO));
         verify(imageRepository, never()).save(any());
     }
 
@@ -117,5 +118,13 @@ class ImageServiceImplTest {
         imageService.deleteImage(1L);
 
         verify(imageRepository, times(1)).delete(image);
+    }
+
+    @Test
+    void deleteImage_NotFound_ThrowsException() {
+        when(imageRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThrows(NotFoundException.class, () -> imageService.deleteImage(999L));
+        verify(imageRepository, never()).delete(any());
     }
 }

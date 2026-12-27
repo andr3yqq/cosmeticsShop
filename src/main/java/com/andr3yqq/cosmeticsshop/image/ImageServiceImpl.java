@@ -1,5 +1,6 @@
 package com.andr3yqq.cosmeticsshop.image;
 
+import com.andr3yqq.cosmeticsshop.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,7 +28,7 @@ public class ImageServiceImpl implements ImageService {
             throw new IllegalArgumentException("Image ID cannot be null for updates");
         }
         Image existingImage = imageRepository.findById(imageDTO.getId())
-                .orElseThrow(() -> new IllegalArgumentException("Image not found with id: " + imageDTO.getId()));
+                .orElseThrow(() -> new NotFoundException("Image not found with id: " + imageDTO.getId()));
 
         existingImage.setImageUrl(imageDTO.getImageUrl());
         existingImage.setName(imageDTO.getName());
@@ -51,7 +52,7 @@ public class ImageServiceImpl implements ImageService {
     @Override
     public void deleteImage(Long id) {
         Image image = imageRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Image not found with id: " + id));
+                .orElseThrow(() -> new NotFoundException("Image not found with id: " + id));
         imageRepository.delete(image);
     }
 }

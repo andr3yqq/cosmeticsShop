@@ -226,4 +226,12 @@ class ProductServiceImplTest {
         assertEquals("Hydrating Cream", products.getContent().getFirst().getName());
         verify(productRepository, times(1)).findAllByName("Hydrating Cream", pageable);
     }
+
+    @Test
+    void getProductsByCategory_UnknownCategory_ThrowsException() {
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> productService.getProductsByCategory("foo", PageRequest.of(0, 10)));
+
+        assertEquals("Invalid product category: foo", e.getMessage());
+    }
 }

@@ -1,5 +1,6 @@
 package com.andr3yqq.cosmeticsshop.brand;
 
+import com.andr3yqq.cosmeticsshop.exception.NotFoundException;
 import com.andr3yqq.cosmeticsshop.image.Image;
 import com.andr3yqq.cosmeticsshop.image.ImageRepository;
 import lombok.RequiredArgsConstructor;
@@ -39,7 +40,7 @@ public class BrandServiceImpl implements BrandService {
             throw new IllegalArgumentException("Brand ID cannot be null for updates");
         }
         Brand existingBrand = brandRepository.findById(brandDTO.getId())
-                .orElseThrow(() -> new IllegalArgumentException("Brand not found with id: " + brandDTO.getId()));
+                .orElseThrow(() -> new NotFoundException("Brand not found with id: " + brandDTO.getId()));
 
         if (!existingBrand.getName().equals(brandDTO.getName()) &&
                 brandRepository.findByName(brandDTO.getName()).isPresent()) {
@@ -75,7 +76,7 @@ public class BrandServiceImpl implements BrandService {
     @Override
     public void deleteBrand(Long id) {
         Brand brand = brandRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Brand not found with id: " + id));
+                .orElseThrow(() -> new NotFoundException("Brand not found with id: " + id));
         brandRepository.delete(brand);
     }
 }

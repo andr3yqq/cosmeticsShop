@@ -33,8 +33,8 @@ public class ProductServiceImpl implements ProductService {
                     productDTO.getDescription(),
                     productDTO.getPrice(),
                     productDTO.getAvailableStock(),
-                    ProductStatus.valueOf(productDTO.getStatus()),
-                    ProductCategory.valueOf(productDTO.getCategory())
+                    parseEnum(ProductStatus.class, productDTO.getStatus(), "product status"),
+                    parseEnum(ProductCategory.class, productDTO.getCategory(), "product category")
             );
             
             product.setFeatures(productDTO.getFeatures());
@@ -69,8 +69,8 @@ public class ProductServiceImpl implements ProductService {
             product.setLastPrice(product.getPrice());
             product.setPrice(productDTO.getPrice());
             product.setAvailableStock(productDTO.getAvailableStock());
-            product.setCategory(ProductCategory.valueOf(productDTO.getCategory()));
-            product.setStatus(ProductStatus.valueOf(productDTO.getStatus()));
+            product.setCategory(parseEnum(ProductCategory.class, productDTO.getCategory(), "product category"));
+            product.setStatus(parseEnum(ProductStatus.class, productDTO.getStatus(), "product status"));
             
             if (product.getImages() == null) {
                 product.setImages(new ArrayList<>());
@@ -114,12 +114,21 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public Page<Product> getProductsByCategory(String category, Pageable pageable) {
-        ProductCategory productCategory = ProductCategory.valueOf(category);
+        ProductCategory productCategory = parseEnum(ProductCategory.class, category, "product category");
         return productRepository.findAllByCategory(productCategory, pageable);
     }
 
     @Override
     public Page<Product> getProductsByName(String name, Pageable pageable) {
         return productRepository.findAllByName(name, pageable);
+    }
+
+    // Enum.valueOf puts the fully qualified class name in its message, which would reach the client.
+    private static <E extends Enum<E>> E parseEnum(Class<E> type, String value, String label) {
+        try {
+            return Enum.valueOf(type, value);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Invalid " + label + ": " + value);
+        }
     }
 }

@@ -1,5 +1,6 @@
 package com.andr3yqq.cosmeticsshop.image;
 
+import com.andr3yqq.cosmeticsshop.exception.NotFoundException;
 import com.andr3yqq.cosmeticsshop.config.SecurityConfig;
 import com.andr3yqq.cosmeticsshop.user.UserService;
 import tools.jackson.databind.ObjectMapper;
@@ -136,5 +137,14 @@ class ImageControllerTest {
         mockMvc.perform(delete("/api/images/1")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void deleteImage_NotFound_ReturnsNotFound() throws Exception {
+        doThrow(new NotFoundException("Image not found with id: 999")).when(imageService).deleteImage(999L);
+
+        mockMvc.perform(delete("/api/images/999")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isNotFound());
     }
 }
