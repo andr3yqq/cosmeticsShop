@@ -39,7 +39,7 @@ class AddressServiceImplTest {
     void setUp() {
         addressDTO = new AddressDTO(1L, "123 Street", "Apt 1", "City", "State", "12345", "Country", LocalDateTime.now(), LocalDateTime.now());
         address = new Address(1L, "123 Street", "Apt 1", "City", "State", "12345", "Country", LocalDateTime.now(), LocalDateTime.now());
-        user = new User("test@example.com", "password", "John", "Doe");
+        user = new User("test@example.com", "John", "Doe");
         user.setId(2L);
     }
 

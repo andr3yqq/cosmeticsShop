@@ -56,14 +56,13 @@ class UserServiceImplTest {
         userDTO = new UserDTO();
         userDTO.setId(1L);
         userDTO.setEmail("test@example.com");
-        userDTO.setPassword("password123");
         userDTO.setFirstName("John");
         userDTO.setLastName("Doe");
         userDTO.setPhoneNumber("123456789");
         userDTO.setRole("ROLE_USER");
         userDTO.setActive(true);
 
-        user = new User("test@example.com", "encodedPassword", "John", "Doe");
+        user = new User("test@example.com", "John", "Doe");
         user.setId(1L);
         user.setPhoneNumber("123456789");
         user.setRole(role);
@@ -201,7 +200,6 @@ class UserServiceImplTest {
         assertEquals("Jane", result.getFirstName());
         assertEquals("Smith", result.getLastName());
         assertEquals("ROLE_USER", result.getRole().getName());
-        assertEquals("EXTERNAL_AUTH0_MANAGED", result.getPassword());
         verify(userRepository, times(1)).save(any(User.class));
     }
 

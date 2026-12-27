@@ -92,7 +92,7 @@ public class UserServiceImpl implements UserService {
             }
         }
 
-        User user = new User(email, "EXTERNAL_AUTH0_MANAGED", firstName, lastName != null ? lastName : "User");
+        User user = new User(email, firstName, lastName != null ? lastName : "User");
         user.setAuth0Sub(sub);
         user.setActive(true);
         return user;

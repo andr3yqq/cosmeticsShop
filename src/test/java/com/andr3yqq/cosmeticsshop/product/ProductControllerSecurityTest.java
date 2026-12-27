@@ -12,7 +12,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 import com.andr3yqq.cosmeticsshop.config.SecurityConfig;
@@ -42,9 +41,6 @@ class ProductControllerSecurityTest {
 
     @Autowired
     private SecurityConfig securityConfig;
-
-    @MockitoBean
-    private UserDetailsService userDetailsService;
 
     @MockitoBean
     private ProductService productService;

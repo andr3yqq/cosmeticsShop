@@ -72,12 +72,12 @@ class OrderControllerTest {
         role = new Role(1L, "ROLE_USER", LocalDateTime.now(), LocalDateTime.now());
         adminRole = new Role(2L, "ROLE_ADMIN", LocalDateTime.now(), LocalDateTime.now());
 
-        user = new User("test@example.com", "encodedPassword", "John", "Doe");
+        user = new User("test@example.com", "John", "Doe");
         user.setId(1L);
         user.setRole(role);
         user.setActive(true);
 
-        adminUser = new User("admin@example.com", "encodedPassword", "Admin", "User");
+        adminUser = new User("admin@example.com", "Admin", "User");
         adminUser.setId(2L);
         adminUser.setRole(adminRole);
         adminUser.setActive(true);

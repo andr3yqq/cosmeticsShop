@@ -106,6 +106,6 @@ class CartServiceConcurrencyTest {
 
     private User createUser() {
         return userRepository.save(new User(
-                UUID.randomUUID() + "@example.com", "pw", "First", "Last"));
+                UUID.randomUUID() + "@example.com", "First", "Last"));
     }
 }

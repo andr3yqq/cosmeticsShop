@@ -69,7 +69,7 @@ class CartControllerTest {
     void setUp() {
         role = new Role(1L, "ROLE_USER", LocalDateTime.now(), LocalDateTime.now());
 
-        user = new User("test@example.com", "encodedPassword", "John", "Doe");
+        user = new User("test@example.com", "John", "Doe");
         user.setId(1L);
         user.setRole(role);
         user.setActive(true);

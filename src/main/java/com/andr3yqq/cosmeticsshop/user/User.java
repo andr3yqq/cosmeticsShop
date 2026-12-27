@@ -6,13 +6,8 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.userdetails.UserDetails;
 
 import java.time.LocalDateTime;
-import java.util.Collection;
-import java.util.List;
 
 @Entity
 @Getter
@@ -20,7 +15,7 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 @Table(name = "users")
-public class User implements UserDetails {
+public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -29,8 +24,6 @@ public class User implements UserDetails {
     private String auth0Sub;
     @Column(name="email", unique = true, nullable = false)
     private String email;
-    @Column(name="password", nullable = false)
-    private String password;
     @ManyToOne
     @JoinColumn(name = "address_id")
     private Address address;
@@ -46,22 +39,10 @@ public class User implements UserDetails {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
-    public User(String email, String password, String firstName, String lastName) {
+    public User(String email, String firstName, String lastName) {
         this.email = email;
-        this.password = password;
         this.firstName = firstName;
         this.lastName = lastName;
-    }
-
-
-    @Override
-    public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of(new SimpleGrantedAuthority(this.role.getName()));
-    }
-
-    @Override
-    public String getUsername() {
-        return this.email;
     }
 
     @PrePersist

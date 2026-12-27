@@ -102,7 +102,7 @@ class OrderServiceConcurrencyTest {
 
     private Long createUserWithCart(Product product, int quantity) {
         User user = userRepository.save(new User(
-                UUID.randomUUID() + "@example.com", "pw", "First", "Last"));
+                UUID.randomUUID() + "@example.com", "First", "Last"));
 
         Cart cart = new Cart();
         cart.setUser(user);

@@ -12,7 +12,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -31,9 +30,6 @@ class AddressControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
-
-    @MockitoBean
-    private UserDetailsService userDetailsService;
 
     @MockitoBean
     private AddressService addressService;
@@ -61,7 +57,7 @@ class AddressControllerTest {
         addressDTO = new AddressDTO(1L, "123 Street", "Apt 1", "City", "State", "12345", "Country", LocalDateTime.now(), LocalDateTime.now());
         address = new Address(1L, "123 Street", "Apt 1", "City", "State", "12345", "Country", LocalDateTime.now(), LocalDateTime.now());
 
-        user = new User("test@example.com", "password", "John", "Doe");
+        user = new User("test@example.com", "John", "Doe");
         user.setId(2L);
         user.setRole(userRole);
     }
@@ -155,7 +151,7 @@ class AddressControllerTest {
 
     @Test
     void getAddressById_Admin_Success() throws Exception {
-        User adminUser = new User("admin@example.com", "password", "Admin", "User");
+        User adminUser = new User("admin@example.com", "Admin", "User");
         adminUser.setId(3L);
         adminUser.setRole(adminRole);
 
@@ -170,7 +166,7 @@ class AddressControllerTest {
 
     @Test
     void getAddressById_NonOwnerUser_ReturnsForbidden() throws Exception {
-        User otherUser = new User("other@example.com", "password", "Other", "User");
+        User otherUser = new User("other@example.com", "Other", "User");
         otherUser.setId(4L);
         otherUser.setRole(userRole);
         otherUser.setAddress(null); // not the owner of address 1
