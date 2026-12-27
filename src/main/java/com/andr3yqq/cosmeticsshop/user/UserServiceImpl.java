@@ -26,17 +26,10 @@ public class UserServiceImpl implements UserService {
             throw new IllegalArgumentException("JWT does not contain a subject claim.");
         }
 
-        List<String> jwtRoles = getRolesFromJwt(jwt);
+        List<String> jwtRoles = JwtRoles.from(jwt);
         System.out.println("[JIT Provisioning] JWT Claims: " + jwt.getClaims());
         System.out.println("[JIT Provisioning] Extracted Roles: " + jwtRoles);
-        String roleName = "ROLE_USER";
-        for (String jwtRole : jwtRoles) {
-            String upper = jwtRole.toUpperCase();
-            if (upper.contains("ADMIN")) {
-                roleName = "ROLE_ADMIN";
-                break;
-            }
-        }
+        String roleName = jwtRoles.contains("ROLE_ADMIN") ? "ROLE_ADMIN" : "ROLE_USER";
 
         User user = userRepository.findByAuth0Sub(sub).orElse(null);
         if (user == null) {
@@ -198,37 +191,5 @@ public class UserServiceImpl implements UserService {
             }
         }
         return null;
-    }
-
-    @SuppressWarnings("unchecked")
-    private List<String> getRolesFromJwt(Jwt jwt) {
-        Object rolesClaim = jwt.getClaim("roles");
-        if (rolesClaim instanceof List) {
-            return (List<String>) rolesClaim;
-        } else if (rolesClaim instanceof String) {
-            return List.of((String) rolesClaim);
-        }
-
-        if (jwt.getClaims() != null) {
-            for (String claimName : jwt.getClaims().keySet()) {
-                if (claimName.startsWith("http://") || claimName.startsWith("https://")) {
-                    if (claimName.endsWith("/roles") || claimName.endsWith("roles")) {
-                        Object customRoles = jwt.getClaim(claimName);
-                        if (customRoles instanceof List) {
-                            return (List<String>) customRoles;
-                        } else if (customRoles instanceof String) {
-                            return List.of((String) customRoles);
-                        }
-                    }
-                }
-            }
-        }
-
-        Object permissionsClaim = jwt.getClaim("permissions");
-        if (permissionsClaim instanceof List) {
-            return (List<String>) permissionsClaim;
-        }
-
-        return java.util.Collections.emptyList();
     }
 }

@@ -1,5 +1,6 @@
 package com.andr3yqq.cosmeticsshop.config;
 
+import com.andr3yqq.cosmeticsshop.user.JwtRoles;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -24,11 +25,8 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.oauth2.jwt.Jwt;
 import java.util.Collection;
-import java.util.List;
 import java.util.ArrayList;
-import java.util.Collections;
 
 @Configuration
 @EnableWebSecurity
@@ -63,51 +61,14 @@ public class SecurityConfig {
         converter.setJwtGrantedAuthoritiesConverter(jwt -> {
             Collection<GrantedAuthority> authorities = new ArrayList<>(defaultGrantedAuthoritiesConverter.convert(jwt));
 
-            List<String> roles = getRolesFromClaims(jwt);
-            if (roles != null) {
-                for (String role : roles) {
-                    String formattedRole = role.toUpperCase();
-                    if (!formattedRole.startsWith("ROLE_")) {
-                        formattedRole = "ROLE_" + formattedRole;
-                    }
-                    authorities.add(new SimpleGrantedAuthority(formattedRole));
-                }
+            for (String role : JwtRoles.from(jwt)) {
+                authorities.add(new SimpleGrantedAuthority(role));
             }
 
             return authorities;
         });
 
         return converter;
-    }
-
-    @SuppressWarnings("unchecked")
-    private List<String> getRolesFromClaims(Jwt jwt) {
-        Object rolesClaim = jwt.getClaim("roles");
-        if (rolesClaim instanceof List) {
-            return (List<String>) rolesClaim;
-        } else if (rolesClaim instanceof String) {
-            return List.of((String) rolesClaim);
-        }
-
-        for (String claimName : jwt.getClaims().keySet()) {
-            if (claimName.startsWith("http://") || claimName.startsWith("https://")) {
-                if (claimName.endsWith("/roles") || claimName.endsWith("roles")) {
-                    Object customRoles = jwt.getClaim(claimName);
-                    if (customRoles instanceof List) {
-                        return (List<String>) customRoles;
-                    } else if (customRoles instanceof String) {
-                        return List.of((String) customRoles);
-                    }
-                }
-            }
-        }
-
-        Object permissionsClaim = jwt.getClaim("permissions");
-        if (permissionsClaim instanceof List) {
-            return (List<String>) permissionsClaim;
-        }
-
-        return Collections.emptyList();
     }
 
     @Bean

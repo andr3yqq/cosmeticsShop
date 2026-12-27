@@ -153,6 +153,30 @@ class UserServiceImplTest {
         assertEquals("google-oauth2|999", user.getAuth0Sub());
     }
 
+    @Test
+    void getOrCreateUserFromJwt_AdminRole_GrantsAdmin() {
+        Role adminRole = new Role(2L, "ROLE_ADMIN", LocalDateTime.now(), LocalDateTime.now());
+        Jwt jwt = jwtWithSub();
+        when(jwt.getClaim(JwtRoles.CLAIM)).thenReturn(List.of("ADMIN"));
+        when(userRepository.findByAuth0Sub("auth0|123")).thenReturn(Optional.of(user));
+        when(roleRepository.getRoleByName("ROLE_ADMIN")).thenReturn(adminRole);
+        when(userRepository.save(user)).thenReturn(user);
+
+        assertEquals("ROLE_ADMIN", userService.getOrCreateUserFromJwt(jwt).getRole().getName());
+    }
+
+    @Test
+    void getOrCreateUserFromJwt_RoleOrPermissionContainingAdmin_DoesNotGrantAdmin() {
+        Jwt jwt = jwtWithSub();
+        when(jwt.getClaim(JwtRoles.CLAIM)).thenReturn(List.of("NOT_ADMIN", "administrator-readonly"));
+        when(jwt.getClaim("roles")).thenReturn(List.of("ADMIN"));
+        when(jwt.getClaim("permissions")).thenReturn(List.of("ADMIN", "read:admin"));
+        when(userRepository.findByAuth0Sub("auth0|123")).thenReturn(Optional.of(user));
+
+        assertEquals("ROLE_USER", userService.getOrCreateUserFromJwt(jwt).getRole().getName());
+        verify(userRepository, never()).save(any(User.class));
+    }
+
     private Jwt jwtWithSub() {
         Jwt jwt = mock(Jwt.class, withSettings().strictness(Strictness.LENIENT));
         when(jwt.getSubject()).thenReturn("auth0|123");

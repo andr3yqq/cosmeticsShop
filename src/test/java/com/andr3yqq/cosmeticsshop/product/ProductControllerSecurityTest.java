@@ -79,11 +79,11 @@ class ProductControllerSecurityTest {
     }
 
     @Test
-    void jwtAuthenticationConverter_ExtractsStandardRoles() {
+    void jwtAuthenticationConverter_ExtractsRolesAndScopes() {
         var converter = securityConfig.jwtAuthenticationConverter();
         Jwt jwt = Jwt.withTokenValue("mock-token")
                 .header("alg", "none")
-                .claim("roles", List.of("ADMIN"))
+                .claim("https://cosmetics-shop.com/roles", List.of("ADMIN"))
                 .claim("scope", "read:products")
                 .build();
 
@@ -113,18 +113,18 @@ class ProductControllerSecurityTest {
     }
 
     @Test
-    void jwtAuthenticationConverter_ExtractsPermissions() {
+    void jwtAuthenticationConverter_IgnoresRolesFromOtherClaims() {
         var converter = securityConfig.jwtAuthenticationConverter();
         Jwt jwt = Jwt.withTokenValue("mock-token")
                 .header("alg", "none")
+                .claim("roles", List.of("ADMIN"))
                 .claim("permissions", List.of("ADMIN"))
+                .claim("https://other.example.com/roles", List.of("ADMIN"))
                 .build();
 
-        var token = converter.convert(jwt);
-        var authorities = token.getAuthorities();
+        var authorities = converter.convert(jwt).getAuthorities();
 
-        boolean hasRoleAdmin = authorities.stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-        Assertions.assertTrue(hasRoleAdmin);
+        Assertions.assertTrue(authorities.stream().noneMatch(a -> a.getAuthority().equals("ROLE_ADMIN")));
     }
 
     @Test
