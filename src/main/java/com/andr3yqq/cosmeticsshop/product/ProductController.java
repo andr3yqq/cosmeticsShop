@@ -1,5 +1,6 @@
 package com.andr3yqq.cosmeticsshop.product;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,7 +19,7 @@ public class ProductController {
 
     @PostMapping("/create")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ProductDTO> createProduct(@RequestBody ProductDTO productDTO) {
+    public ResponseEntity<ProductDTO> createProduct(@Valid @RequestBody ProductDTO productDTO) {
         ProductDTO createdProduct = productMapper.toProductDTO(productService.createProduct(productDTO));
         if (createdProduct == null)
             return ResponseEntity.badRequest().body(productDTO);
@@ -27,7 +28,7 @@ public class ProductController {
 
     @PutMapping("/update")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ProductDTO> updateProduct(@RequestBody ProductDTO productDTO) {
+    public ResponseEntity<ProductDTO> updateProduct(@Valid @RequestBody ProductDTO productDTO) {
         ProductDTO updatedProduct = productMapper.toProductDTO(productService.updateProduct(productDTO));
         if (updatedProduct == null)
             return ResponseEntity.badRequest().body(productDTO);

@@ -1,5 +1,6 @@
 package com.andr3yqq.cosmeticsshop.user;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -42,7 +43,7 @@ public class UserController {
     }
 
     @PutMapping("/update")
-    public ResponseEntity<UserResponseDTO> updateUser(@RequestBody UserDTO userDto) {
+    public ResponseEntity<UserResponseDTO> updateUser(@Valid @RequestBody UserDTO userDto) {
         try {
             User existingUser = userService.getUserById(userDto.getId());
             if (existingUser == null) {
