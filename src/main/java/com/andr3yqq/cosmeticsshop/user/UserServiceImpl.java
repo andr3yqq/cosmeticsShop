@@ -1,6 +1,7 @@
 package com.andr3yqq.cosmeticsshop.user;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
@@ -11,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import java.util.List;
 import java.util.Map;
 
+@Slf4j
 @RequiredArgsConstructor
 @Service
 public class UserServiceImpl implements UserService {
@@ -27,8 +29,7 @@ public class UserServiceImpl implements UserService {
         }
 
         List<String> jwtRoles = JwtRoles.from(jwt);
-        System.out.println("[JIT Provisioning] JWT Claims: " + jwt.getClaims());
-        System.out.println("[JIT Provisioning] Extracted Roles: " + jwtRoles);
+        log.debug("Extracted roles from JWT: {}", jwtRoles);
         String roleName = jwtRoles.contains("ROLE_ADMIN") ? "ROLE_ADMIN" : "ROLE_USER";
 
         User user = userRepository.findByAuth0Sub(sub).orElse(null);
