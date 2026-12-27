@@ -1,5 +1,6 @@
 package com.andr3yqq.cosmeticsshop.cart;
 
+import com.andr3yqq.cosmeticsshop.user.CurrentUserService;
 import com.andr3yqq.cosmeticsshop.user.Role;
 import com.andr3yqq.cosmeticsshop.user.User;
 import com.andr3yqq.cosmeticsshop.user.UserService;
@@ -11,6 +12,7 @@ import org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration
 import org.springframework.boot.security.oauth2.server.resource.autoconfigure.servlet.OAuth2ResourceServerAutoConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -41,6 +43,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 )
 @AutoConfigureMockMvc(addFilters = false)
 @ActiveProfiles("test")
+@Import(CurrentUserService.class)
 class CartControllerTest {
 
     @Autowired

@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -40,6 +41,7 @@ import org.springframework.test.context.ActiveProfiles;
 )
 @AutoConfigureMockMvc(addFilters = false)
 @ActiveProfiles("test")
+@Import(CurrentUserService.class)
 class UserControllerTest {
 
     @Autowired
@@ -76,6 +78,7 @@ class UserControllerTest {
 
         // Stub getUserById for default BOLA security context checks in tests
         when(userService.getUserById(1L)).thenReturn(user);
+        when(userService.getOrCreateUserFromJwt(any())).thenReturn(user);
 
         // Mock security context for a standard ROLE_USER named test@example.com
         Authentication authentication =

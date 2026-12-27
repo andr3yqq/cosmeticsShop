@@ -2,6 +2,7 @@ package com.andr3yqq.cosmeticsshop.address;
 
 import com.andr3yqq.cosmeticsshop.exception.NotFoundException;
 import com.andr3yqq.cosmeticsshop.config.SecurityConfig;
+import com.andr3yqq.cosmeticsshop.user.CurrentUserService;
 import com.andr3yqq.cosmeticsshop.user.Role;
 import com.andr3yqq.cosmeticsshop.user.User;
 import com.andr3yqq.cosmeticsshop.user.UserService;
@@ -26,7 +27,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = AddressController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, CurrentUserService.class})
 class AddressControllerTest {
 
     @Autowired
