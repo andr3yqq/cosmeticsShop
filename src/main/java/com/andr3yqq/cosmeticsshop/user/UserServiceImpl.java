@@ -1,5 +1,7 @@
 package com.andr3yqq.cosmeticsshop.user;
 
+import com.andr3yqq.cosmeticsshop.exception.ConflictException;
+import com.andr3yqq.cosmeticsshop.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -75,7 +77,7 @@ public class UserServiceImpl implements UserService {
         User existingUser = userRepository.getUserByEmail(email).orElse(null);
         if (existingUser != null) {
             if (existingUser.getAuth0Sub() != null || !trustedEmail) {
-                throw new IllegalStateException("Email is already used by another account.");
+                throw new ConflictException("Email is already used by another account.");
             }
             existingUser.setAuth0Sub(sub);
             return existingUser;
@@ -120,39 +122,38 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public User updateUser(UserDTO userDTO) {
-        User user = userRepository.findById(userDTO.getId()).orElse(null);
-        if (user != null) {
-            user.setFirstName(userDTO.getFirstName());
-            user.setLastName(userDTO.getLastName());
-            user.setPhoneNumber(userDTO.getPhoneNumber());
+        User user = getUserById(userDTO.getId());
+        user.setFirstName(userDTO.getFirstName());
+        user.setLastName(userDTO.getLastName());
+        user.setPhoneNumber(userDTO.getPhoneNumber());
 
-            Authentication authentication =
-                    SecurityContextHolder.getContext().getAuthentication();
-            boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
-                    .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+        boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
 
-            if (isAdmin) {
-                user.setEmail(userDTO.getEmail());
-                user.setActive(userDTO.isActive());
-            }
-
-            if (userDTO.getRole() != null && isAdmin) {
-                user.setRole(getOrCreateRole(userDTO.getRole()));
-            }
-
-            return userRepository.save(user);
+        if (isAdmin) {
+            user.setEmail(userDTO.getEmail());
+            user.setActive(userDTO.isActive());
         }
-        return null;
+
+        if (userDTO.getRole() != null && isAdmin) {
+            user.setRole(getOrCreateRole(userDTO.getRole()));
+        }
+
+        return userRepository.save(user);
     }
 
     @Override
     public User getUserById(Long userId) {
-        return userRepository.findById(userId).orElse(null);
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException("User not found with id: " + userId));
     }
 
     @Override
     public User getUserByEmail(String email) {
-        return userRepository.getUserByEmail(email).orElse(null);
+        return userRepository.getUserByEmail(email)
+                .orElseThrow(() -> new NotFoundException("User not found with email: " + email));
     }
 
     @Override
@@ -162,10 +163,11 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public Role getUserRole(Long userId) {
-        User user = getUserById(userId);
-        if (user != null)
-            return user.getRole();
-        return null;
+        Role role = getUserById(userId).getRole();
+        if (role == null) {
+            throw new NotFoundException("Role not found for user id: " + userId);
+        }
+        return role;
     }
 
     @Override

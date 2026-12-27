@@ -74,7 +74,7 @@ class ImageControllerTest {
 
     @Test
     void getImageById_NotFound_ReturnsNotFound() throws Exception {
-        when(imageService.getImageById(1L)).thenReturn(null);
+        when(imageService.getImageById(1L)).thenThrow(new NotFoundException("Image not found"));
 
         mockMvc.perform(get("/api/images/1")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))

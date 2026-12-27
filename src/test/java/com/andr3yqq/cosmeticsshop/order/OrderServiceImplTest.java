@@ -1,5 +1,6 @@
 package com.andr3yqq.cosmeticsshop.order;
 
+import com.andr3yqq.cosmeticsshop.exception.ConflictException;
 import com.andr3yqq.cosmeticsshop.cart.Cart;
 import com.andr3yqq.cosmeticsshop.cart.CartItem;
 import com.andr3yqq.cosmeticsshop.cart.CartRepository;
@@ -146,7 +147,7 @@ class OrderServiceImplTest {
         when(cartRepository.findByUserId(1L)).thenReturn(Optional.of(cart));
         when(productRepository.tryDecrementStock(10L, 15L)).thenReturn(false);
 
-        assertThrows(IllegalArgumentException.class, () -> orderService.createOrder(1L, createRequest));
+        assertThrows(ConflictException.class, () -> orderService.createOrder(1L, createRequest));
 
         verify(orderRepository, never()).save(any(Order.class));
     }
@@ -158,7 +159,7 @@ class OrderServiceImplTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(cartRepository.findByUserId(1L)).thenReturn(Optional.of(cart));
 
-        assertThrows(IllegalArgumentException.class, () -> orderService.createOrder(1L, createRequest));
+        assertThrows(ConflictException.class, () -> orderService.createOrder(1L, createRequest));
         verify(productRepository, never()).tryDecrementStock(any(), anyLong());
 
         verify(orderRepository, never()).save(any(Order.class));

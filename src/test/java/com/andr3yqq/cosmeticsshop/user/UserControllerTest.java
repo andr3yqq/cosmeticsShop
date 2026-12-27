@@ -1,5 +1,6 @@
 package com.andr3yqq.cosmeticsshop.user;
 
+import com.andr3yqq.cosmeticsshop.exception.NotFoundException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
@@ -113,13 +114,13 @@ class UserControllerTest {
 
     @Test
     void updateUser_NotFound() throws Exception {
-        when(userService.updateUser(any(UserDTO.class))).thenReturn(null);
+        when(userService.updateUser(any(UserDTO.class))).thenThrow(new NotFoundException("User not found"));
 
         mockMvc.perform(put("/api/users/update")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(userDTO)))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value(containsString("User not found")));
+                .andExpect(jsonPath("$.detail").value(containsString("User not found")));
     }
 
     @Test
@@ -133,11 +134,11 @@ class UserControllerTest {
 
     @Test
     void getUserById_NotFound() throws Exception {
-        when(userService.getUserById(1L)).thenReturn(null);
+        when(userService.getUserById(1L)).thenThrow(new NotFoundException("User not found"));
 
         mockMvc.perform(get("/api/users/1"))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("User not found."));
+                .andExpect(jsonPath("$.detail").value("User not found"));
     }
 
     @Test
@@ -151,11 +152,11 @@ class UserControllerTest {
 
     @Test
     void getUserByEmail_NotFound() throws Exception {
-        when(userService.getUserByEmail("test@example.com")).thenReturn(null);
+        when(userService.getUserByEmail("test@example.com")).thenThrow(new NotFoundException("User not found"));
 
         mockMvc.perform(get("/api/users/email/test@example.com"))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value(containsString("User not found")));
+                .andExpect(jsonPath("$.detail").value(containsString("User not found")));
     }
 
     @Test
@@ -193,7 +194,7 @@ class UserControllerTest {
 
     @Test
     void getUserRole_NotFound() throws Exception {
-        when(userService.getUserRole(1L)).thenReturn(null);
+        when(userService.getUserRole(1L)).thenThrow(new NotFoundException("User not found"));
 
         mockMvc.perform(get("/api/users/1/role"))
                 .andExpect(status().isNotFound());
@@ -206,5 +207,36 @@ class UserControllerTest {
         mockMvc.perform(delete("/api/users/1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("User deleted successfully."));
+    }
+
+    @Test
+    void getMe_UnexpectedError_ReturnsProblemDetailWithoutExceptionMessage() throws Exception {
+        when(userService.getOrCreateUserFromJwt(any())).thenThrow(new RuntimeException("secret db details"));
+
+        mockMvc.perform(get("/api/users/me"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(content().string(not(containsString("secret"))));
+    }
+
+    @Test
+    void getUserById_OtherUser_ReturnsForbiddenProblemDetail() throws Exception {
+        User other = new User("other@example.com", "Jane", "Doe");
+        other.setId(2L);
+        when(userService.getUserById(2L)).thenReturn(other);
+        when(userService.getOrCreateUserFromJwt(any())).thenReturn(user);
+
+        mockMvc.perform(get("/api/users/2"))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+    }
+
+    @Test
+    void updateUser_MalformedJson_ReturnsBadRequestProblemDetail() throws Exception {
+        mockMvc.perform(put("/api/users/update")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
     }
 }

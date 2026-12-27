@@ -1,5 +1,6 @@
 package com.andr3yqq.cosmeticsshop.address;
 
+import com.andr3yqq.cosmeticsshop.exception.NotFoundException;
 import com.andr3yqq.cosmeticsshop.user.User;
 import com.andr3yqq.cosmeticsshop.user.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -79,7 +80,7 @@ class AddressServiceImplTest {
     void updateAddress_NotFound_ThrowsException() {
         when(addressRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () -> addressService.updateAddress(addressDTO));
+        assertThrows(NotFoundException.class, () -> addressService.updateAddress(addressDTO));
         verify(addressRepository, never()).save(any());
     }
 
@@ -94,12 +95,10 @@ class AddressServiceImplTest {
     }
 
     @Test
-    void getAddressById_NotFound_ReturnsNull() {
+    void getAddressById_NotFound_ThrowsException() {
         when(addressRepository.findById(1L)).thenReturn(Optional.empty());
 
-        Address result = addressService.getAddressById(1L);
-
-        assertNull(result);
+        assertThrows(NotFoundException.class, () -> addressService.getAddressById(1L));
     }
 
     @Test
@@ -121,7 +120,7 @@ class AddressServiceImplTest {
     void createAddressForUser_UserNotFound_ThrowsException() {
         when(userRepository.findById(2L)).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () -> addressService.createAddressForUser(2L, addressDTO));
+        assertThrows(NotFoundException.class, () -> addressService.createAddressForUser(2L, addressDTO));
         verify(addressRepository, never()).save(any());
     }
 

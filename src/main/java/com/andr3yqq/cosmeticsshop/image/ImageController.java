@@ -27,9 +27,6 @@ public class ImageController {
     @GetMapping("/{id}")
     public ResponseEntity<ImageDTO> getImageById(@PathVariable Long id) {
         Image image = imageService.getImageById(id);
-        if (image == null) {
-            return ResponseEntity.notFound().build();
-        }
         return ResponseEntity.ok(imageMapper.toImageDTO(image));
     }
 

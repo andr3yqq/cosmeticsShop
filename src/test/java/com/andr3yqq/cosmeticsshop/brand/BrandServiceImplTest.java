@@ -1,5 +1,6 @@
 package com.andr3yqq.cosmeticsshop.brand;
 
+import com.andr3yqq.cosmeticsshop.exception.ConflictException;
 import com.andr3yqq.cosmeticsshop.exception.NotFoundException;
 import com.andr3yqq.cosmeticsshop.image.Image;
 import com.andr3yqq.cosmeticsshop.image.ImageRepository;
@@ -62,7 +63,7 @@ class BrandServiceImplTest {
     void createBrand_DuplicateName_ThrowsException() {
         when(brandRepository.findByName("Loreal")).thenReturn(Optional.of(brand));
 
-        assertThrows(IllegalArgumentException.class, () -> brandService.createBrand(brandDTO));
+        assertThrows(ConflictException.class, () -> brandService.createBrand(brandDTO));
         verify(brandRepository, never()).save(any());
     }
 
@@ -116,12 +117,10 @@ class BrandServiceImplTest {
     }
 
     @Test
-    void getBrandById_NotFound_ReturnsNull() {
+    void getBrandById_NotFound_ThrowsException() {
         when(brandRepository.findById(1L)).thenReturn(Optional.empty());
 
-        Brand result = brandService.getBrandById(1L);
-
-        assertNull(result);
+        assertThrows(NotFoundException.class, () -> brandService.getBrandById(1L));
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.andr3yqq.cosmeticsshop.cart;
 
+import com.andr3yqq.cosmeticsshop.exception.NotFoundException;
 import com.andr3yqq.cosmeticsshop.product.Product;
 import com.andr3yqq.cosmeticsshop.product.ProductRepository;
 import com.andr3yqq.cosmeticsshop.user.UserRepository;
@@ -29,7 +30,7 @@ public class CartServiceImpl implements CartService {
         }
 
         userRepository.findById(cartDTO.getUserId())
-                .orElseThrow(() -> new IllegalArgumentException("User not found with id: " + cartDTO.getUserId()));
+                .orElseThrow(() -> new NotFoundException("User not found with id: " + cartDTO.getUserId()));
 
         Optional<Cart> existingCart = cartRepository.findByUserId(cartDTO.getUserId());
         if (existingCart.isPresent()) {
@@ -68,7 +69,7 @@ public class CartServiceImpl implements CartService {
         }
 
         Cart cart = cartRepository.findById(cartDTO.getId())
-                .orElseThrow(() -> new IllegalArgumentException("Cart not found with id: " + cartDTO.getId()));
+                .orElseThrow(() -> new NotFoundException("Cart not found with id: " + cartDTO.getId()));
 
         cart.setUpdatedAt(LocalDateTime.now());
 
@@ -102,7 +103,7 @@ public class CartServiceImpl implements CartService {
         }
 
         Cart cart = cartRepository.findById(cartDTO.getId())
-                .orElseThrow(() -> new IllegalArgumentException("Cart not found with id: " + cartDTO.getId()));
+                .orElseThrow(() -> new NotFoundException("Cart not found with id: " + cartDTO.getId()));
 
         if (cart.getCartItems() != null) {
             cart.getCartItems().clear();
@@ -115,13 +116,13 @@ public class CartServiceImpl implements CartService {
     @Override
     public Cart getCartById(Long id) {
         return cartRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Cart not found with id: " + id));
+                .orElseThrow(() -> new NotFoundException("Cart not found with id: " + id));
     }
 
     @Override
     public CartItem getCartItemById(Long id) {
         return cartItemRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Cart item not found with id: " + id));
+                .orElseThrow(() -> new NotFoundException("Cart item not found with id: " + id));
     }
 
     @Override
@@ -132,7 +133,7 @@ public class CartServiceImpl implements CartService {
         }
 
         CartItem cartItem = cartItemRepository.findById(cartItemDTO.getId())
-                .orElseThrow(() -> new IllegalArgumentException("Cart item not found with id: " + cartItemDTO.getId()));
+                .orElseThrow(() -> new NotFoundException("Cart item not found with id: " + cartItemDTO.getId()));
 
         cartItem.setQuantity(cartItemDTO.getQuantity());
         if (cartItem.getProduct() != null) {
@@ -151,7 +152,7 @@ public class CartServiceImpl implements CartService {
     @Transactional
     public CartItem deleteCartItemById(Long id) {
         CartItem cartItem = cartItemRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Cart item not found with id: " + id));
+                .orElseThrow(() -> new NotFoundException("Cart item not found with id: " + id));
 
         Cart cart = cartItem.getCart();
         if (cart != null && cart.getCartItems() != null) {

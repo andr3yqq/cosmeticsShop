@@ -1,5 +1,7 @@
 package com.andr3yqq.cosmeticsshop.address;
 
+import com.andr3yqq.cosmeticsshop.exception.NotFoundException;
+import com.andr3yqq.cosmeticsshop.exception.ForbiddenException;
 import com.andr3yqq.cosmeticsshop.user.User;
 import com.andr3yqq.cosmeticsshop.user.UserService;
 import jakarta.validation.Valid;
@@ -27,7 +29,7 @@ public class AddressController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
         if (user.getAddress() == null) {
-            return ResponseEntity.notFound().build();
+            throw new NotFoundException("Address not found.");
         }
         return ResponseEntity.ok(addressMapper.toAddressDTO(user.getAddress()));
     }
@@ -70,12 +72,9 @@ public class AddressController {
         }
 
         Address address = addressService.getAddressById(id);
-        if (address == null) {
-            return ResponseEntity.notFound().build();
-        }
 
         if (!isSelfOrAdmin(user, id)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            throw new ForbiddenException("Access denied.");
         }
 
         return ResponseEntity.ok(addressMapper.toAddressDTO(address));

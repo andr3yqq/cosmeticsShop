@@ -1,5 +1,6 @@
 package com.andr3yqq.cosmeticsshop.order;
 
+import com.andr3yqq.cosmeticsshop.exception.ForbiddenException;
 import com.andr3yqq.cosmeticsshop.user.User;
 import com.andr3yqq.cosmeticsshop.user.UserService;
 import jakarta.validation.Valid;
@@ -32,17 +33,11 @@ public class OrderController {
         }
 
         if (!hasRequiredRole(user)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            throw new ForbiddenException("Access denied.");
         }
 
-        try {
-            Order order = orderService.createOrder(user.getId(), request);
-            return ResponseEntity.status(HttpStatus.CREATED).body(orderMapper.toOrderDTO(order));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
+        Order order = orderService.createOrder(user.getId(), request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(orderMapper.toOrderDTO(order));
     }
 
     @GetMapping("/me")
@@ -54,16 +49,12 @@ public class OrderController {
         }
 
         if (!hasRequiredRole(user)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            throw new ForbiddenException("Access denied.");
         }
 
-        try {
-            Page<OrderDTO> orders = orderService.getOrdersByUserId(user.getId(), pageable)
-                    .map(orderMapper::toOrderDTO);
-            return ResponseEntity.ok(orders);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
+        Page<OrderDTO> orders = orderService.getOrdersByUserId(user.getId(), pageable)
+                .map(orderMapper::toOrderDTO);
+        return ResponseEntity.ok(orders);
     }
 
     @GetMapping("/{id}")
@@ -75,25 +66,16 @@ public class OrderController {
         }
 
         if (!hasRequiredRole(user)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            throw new ForbiddenException("Access denied.");
         }
 
-        try {
-            Order order = orderService.getOrderById(id);
-            if (order == null) {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-            }
+        Order order = orderService.getOrderById(id);
 
-            if (!isOwnerOrAdmin(user, order)) {
-                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-            }
-
-            return ResponseEntity.ok(orderMapper.toOrderDTO(order));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        if (!isOwnerOrAdmin(user, order)) {
+            throw new ForbiddenException("Access denied.");
         }
+
+        return ResponseEntity.ok(orderMapper.toOrderDTO(order));
     }
 
     @GetMapping
@@ -105,16 +87,12 @@ public class OrderController {
         }
 
         if (!isAdmin(user)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            throw new ForbiddenException("Access denied.");
         }
 
-        try {
-            Page<OrderDTO> orders = orderService.getAllOrders(pageable)
-                    .map(orderMapper::toOrderDTO);
-            return ResponseEntity.ok(orders);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
+        Page<OrderDTO> orders = orderService.getAllOrders(pageable)
+                .map(orderMapper::toOrderDTO);
+        return ResponseEntity.ok(orders);
     }
 
     @PutMapping("/{id}")
@@ -126,39 +104,28 @@ public class OrderController {
         }
 
         if (!hasRequiredRole(user)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            throw new ForbiddenException("Access denied.");
         }
 
-        try {
-            Order existingOrder = orderService.getOrderById(id);
-            if (existingOrder == null) {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-            }
+        Order existingOrder = orderService.getOrderById(id);
 
-            boolean isUserAdmin = isAdmin(user);
-            boolean isOwner = existingOrder.getUser() != null && user.getId().equals(existingOrder.getUser().getId());
+        boolean isUserAdmin = isAdmin(user);
+        boolean isOwner = existingOrder.getUser() != null && user.getId().equals(existingOrder.getUser().getId());
 
-            if (!isUserAdmin && !isOwner) {
-                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-            }
-
-            // Non-admin can only request to CANCEL their own PENDING order
-            if (!isUserAdmin) {
-                if (!"CANCELLED".equalsIgnoreCase(orderDTO.getStatus()) || existingOrder.getStatus() != OrderStatus.PENDING) {
-                    return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-                }
-            }
-
-            orderDTO.setId(id);
-            Order updatedOrder = orderService.updateOrder(orderDTO);
-            return ResponseEntity.ok(orderMapper.toOrderDTO(updatedOrder));
-        } catch (InvalidOrderStatusTransitionException e) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).build();
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        if (!isUserAdmin && !isOwner) {
+            throw new ForbiddenException("Access denied.");
         }
+
+        // Non-admin can only request to CANCEL their own PENDING order
+        if (!isUserAdmin) {
+            if (!"CANCELLED".equalsIgnoreCase(orderDTO.getStatus()) || existingOrder.getStatus() != OrderStatus.PENDING) {
+                throw new ForbiddenException("You can only cancel your own pending orders.");
+            }
+        }
+
+        orderDTO.setId(id);
+        Order updatedOrder = orderService.updateOrder(orderDTO);
+        return ResponseEntity.ok(orderMapper.toOrderDTO(updatedOrder));
     }
 
     private User getAuthenticatedUser() {

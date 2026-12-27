@@ -40,7 +40,8 @@ public class ImageServiceImpl implements ImageService {
     @Override
     @Transactional(readOnly = true)
     public Image getImageById(Long id) {
-        return imageRepository.findById(id).orElse(null);
+        return imageRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Image not found with id: " + id));
     }
 
     @Override

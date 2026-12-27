@@ -21,8 +21,6 @@ public class ProductController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ProductDTO> createProduct(@Valid @RequestBody ProductDTO productDTO) {
         ProductDTO createdProduct = productMapper.toProductDTO(productService.createProduct(productDTO));
-        if (createdProduct == null)
-            return ResponseEntity.badRequest().body(productDTO);
         return ResponseEntity.ok().body(createdProduct);
     }
 
@@ -30,8 +28,6 @@ public class ProductController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ProductDTO> updateProduct(@Valid @RequestBody ProductDTO productDTO) {
         ProductDTO updatedProduct = productMapper.toProductDTO(productService.updateProduct(productDTO));
-        if (updatedProduct == null)
-            return ResponseEntity.badRequest().body(productDTO);
         return ResponseEntity.ok().body(updatedProduct);
     }
 

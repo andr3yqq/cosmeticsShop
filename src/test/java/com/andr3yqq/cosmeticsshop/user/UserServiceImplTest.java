@@ -1,5 +1,7 @@
 package com.andr3yqq.cosmeticsshop.user;
 
+import com.andr3yqq.cosmeticsshop.exception.ConflictException;
+import com.andr3yqq.cosmeticsshop.exception.NotFoundException;
 import com.andr3yqq.cosmeticsshop.address.Address;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -133,7 +135,7 @@ class UserServiceImplTest {
         when(jwt.getClaim("email_verified")).thenReturn(false);
         when(userRepository.getUserByEmail("test@example.com")).thenReturn(Optional.of(user));
 
-        assertThrows(IllegalStateException.class, () -> userService.getOrCreateUserFromJwt(jwt));
+        assertThrows(ConflictException.class, () -> userService.getOrCreateUserFromJwt(jwt));
 
         assertNull(user.getAuth0Sub());
         verify(userRepository, never()).save(any(User.class));
@@ -147,7 +149,7 @@ class UserServiceImplTest {
         when(jwt.getClaim("email_verified")).thenReturn(true);
         when(userRepository.getUserByEmail("test@example.com")).thenReturn(Optional.of(user));
 
-        assertThrows(IllegalStateException.class, () -> userService.getOrCreateUserFromJwt(jwt));
+        assertThrows(ConflictException.class, () -> userService.getOrCreateUserFromJwt(jwt));
 
         assertEquals("google-oauth2|999", user.getAuth0Sub());
     }
@@ -338,9 +340,7 @@ class UserServiceImplTest {
     void updateUser_Failure_UserNotFound() {
         when(userRepository.findById(1L)).thenReturn(Optional.empty());
 
-        User updatedUser = userService.updateUser(userDTO);
-
-        assertNull(updatedUser);
+        assertThrows(NotFoundException.class, () -> userService.updateUser(userDTO));
         verify(userRepository, never()).save(any(User.class));
     }
 
@@ -358,9 +358,7 @@ class UserServiceImplTest {
     void getUserById_NotFound() {
         when(userRepository.findById(1L)).thenReturn(Optional.empty());
 
-        User foundUser = userService.getUserById(1L);
-
-        assertNull(foundUser);
+        assertThrows(NotFoundException.class, () -> userService.getUserById(1L));
     }
 
     @Test
@@ -377,9 +375,7 @@ class UserServiceImplTest {
     void getUserByEmail_NotFound() {
         when(userRepository.getUserByEmail("test@example.com")).thenReturn(Optional.empty());
 
-        User foundUser = userService.getUserByEmail("test@example.com");
-
-        assertNull(foundUser);
+        assertThrows(NotFoundException.class, () -> userService.getUserByEmail("test@example.com"));
     }
 
     @Test
@@ -409,9 +405,7 @@ class UserServiceImplTest {
     void getUserRole_Failure_UserNotFound() {
         when(userRepository.findById(1L)).thenReturn(Optional.empty());
 
-        Role userRole = userService.getUserRole(1L);
-
-        assertNull(userRole);
+        assertThrows(NotFoundException.class, () -> userService.getUserRole(1L));
     }
 
     @Test

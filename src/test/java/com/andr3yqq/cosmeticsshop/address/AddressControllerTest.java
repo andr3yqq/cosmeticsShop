@@ -1,5 +1,6 @@
 package com.andr3yqq.cosmeticsshop.address;
 
+import com.andr3yqq.cosmeticsshop.exception.NotFoundException;
 import com.andr3yqq.cosmeticsshop.config.SecurityConfig;
 import com.andr3yqq.cosmeticsshop.user.Role;
 import com.andr3yqq.cosmeticsshop.user.User;
@@ -182,7 +183,7 @@ class AddressControllerTest {
     @Test
     void getAddressById_NotFound_ReturnsNotFound() throws Exception {
         when(userService.getOrCreateUserFromJwt(any(Jwt.class))).thenReturn(user);
-        when(addressService.getAddressById(999L)).thenReturn(null);
+        when(addressService.getAddressById(999L)).thenThrow(new NotFoundException("Address not found"));
 
         mockMvc.perform(get("/api/addresses/999")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))

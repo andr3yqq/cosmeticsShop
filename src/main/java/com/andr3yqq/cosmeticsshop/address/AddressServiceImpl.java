@@ -1,5 +1,6 @@
 package com.andr3yqq.cosmeticsshop.address;
 
+import com.andr3yqq.cosmeticsshop.exception.NotFoundException;
 import com.andr3yqq.cosmeticsshop.user.User;
 import com.andr3yqq.cosmeticsshop.user.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -27,7 +28,7 @@ public class AddressServiceImpl implements AddressService {
             throw new IllegalArgumentException("Address ID cannot be null for updates");
         }
         Address existingAddress = addressRepository.findById(addressDTO.getId())
-                .orElseThrow(() -> new IllegalArgumentException("Address not found with id: " + addressDTO.getId()));
+                .orElseThrow(() -> new NotFoundException("Address not found with id: " + addressDTO.getId()));
 
         existingAddress.setStreetLine1(addressDTO.getStreetLine1());
         existingAddress.setStreetLine2(addressDTO.getStreetLine2());
@@ -41,13 +42,14 @@ public class AddressServiceImpl implements AddressService {
 
     @Override
     public Address getAddressById(Long id) {
-        return addressRepository.findById(id).orElse(null);
+        return addressRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Address not found with id: " + id));
     }
 
     @Override
     public Address createAddressForUser(Long userId, AddressDTO addressDTO) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found with id: " + userId));
+                .orElseThrow(() -> new NotFoundException("User not found with id: " + userId));
         Address address = addressMapper.toAddress(addressDTO);
         Address savedAddress = addressRepository.save(address);
         user.setAddress(savedAddress);
@@ -58,7 +60,7 @@ public class AddressServiceImpl implements AddressService {
     @Override
     public Address updateAddressForUser(Long userId, AddressDTO addressDTO) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found with id: " + userId));
+                .orElseThrow(() -> new NotFoundException("User not found with id: " + userId));
         
         Address address = user.getAddress();
         if (address == null) {
@@ -78,7 +80,7 @@ public class AddressServiceImpl implements AddressService {
     @Override
     public void deleteAddressForUser(Long userId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found with id: " + userId));
+                .orElseThrow(() -> new NotFoundException("User not found with id: " + userId));
         
         Address address = user.getAddress();
         if (address != null) {

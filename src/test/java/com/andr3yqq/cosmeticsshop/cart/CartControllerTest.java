@@ -192,6 +192,7 @@ class CartControllerTest {
 
     @Test
     void getFullCartPrice_Success() throws Exception {
+        when(cartService.getCartById(10L)).thenReturn(cart);
         when(cartService.getFullCartPrice(any(CartDTO.class))).thenReturn(new BigDecimal("20.0"));
 
         mockMvc.perform(post("/api/carts/price")

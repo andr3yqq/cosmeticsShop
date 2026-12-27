@@ -1,5 +1,7 @@
 package com.andr3yqq.cosmeticsshop.product;
 
+import com.andr3yqq.cosmeticsshop.exception.ConflictException;
+import com.andr3yqq.cosmeticsshop.exception.NotFoundException;
 import com.andr3yqq.cosmeticsshop.brand.Brand;
 import com.andr3yqq.cosmeticsshop.brand.BrandRepository;
 import com.andr3yqq.cosmeticsshop.image.Image;
@@ -106,9 +108,7 @@ class ProductServiceImplTest {
         when(brandRepository.findByName("Loreal")).thenReturn(Optional.of(new Brand()));
         when(productRepository.findBySku("SKU-123")).thenReturn(product);
 
-        Product createdProduct = productService.createProduct(productDTO);
-
-        assertNull(createdProduct);
+        assertThrows(ConflictException.class, () -> productService.createProduct(productDTO));
         verify(productRepository, times(1)).findBySku("SKU-123");
         verify(productRepository, never()).save(any(Product.class));
     }
@@ -140,9 +140,7 @@ class ProductServiceImplTest {
         when(brandRepository.findByName("Loreal")).thenReturn(Optional.of(new Brand()));
         when(productRepository.findById(1L)).thenReturn(Optional.empty());
 
-        Product updatedProduct = productService.updateProduct(productDTO);
-
-        assertNull(updatedProduct);
+        assertThrows(NotFoundException.class, () -> productService.updateProduct(productDTO));
         verify(productRepository, times(1)).findById(1L);
         verify(productRepository, never()).save(any(Product.class));
     }
@@ -174,9 +172,7 @@ class ProductServiceImplTest {
     void getProductById_NotFound() {
         when(productRepository.findById(1L)).thenReturn(Optional.empty());
 
-        Product foundProduct = productService.getProductById(1L);
-
-        assertNull(foundProduct);
+        assertThrows(NotFoundException.class, () -> productService.getProductById(1L));
         verify(productRepository, times(1)).findById(1L);
     }
 

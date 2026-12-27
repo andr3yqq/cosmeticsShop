@@ -3,6 +3,8 @@ package com.andr3yqq.cosmeticsshop.order;
 import com.andr3yqq.cosmeticsshop.cart.Cart;
 import com.andr3yqq.cosmeticsshop.cart.CartItem;
 import com.andr3yqq.cosmeticsshop.cart.CartRepository;
+import com.andr3yqq.cosmeticsshop.exception.ConflictException;
+import com.andr3yqq.cosmeticsshop.exception.NotFoundException;
 import com.andr3yqq.cosmeticsshop.product.Product;
 import com.andr3yqq.cosmeticsshop.product.ProductRepository;
 import com.andr3yqq.cosmeticsshop.product.ProductStatus;
@@ -42,10 +44,10 @@ public class OrderServiceImpl implements OrderService {
         }
 
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found with id: " + userId));
+                .orElseThrow(() -> new NotFoundException("User not found with id: " + userId));
 
         Cart cart = cartRepository.findByUserId(userId)
-                .orElseThrow(() -> new IllegalArgumentException("Cart not found for user id: " + userId));
+                .orElseThrow(() -> new NotFoundException("Cart not found for user id: " + userId));
 
         if (cart.getCartItems() == null || cart.getCartItems().isEmpty()) {
             throw new IllegalArgumentException("Cannot place order: Cart is empty.");
@@ -71,12 +73,12 @@ public class OrderServiceImpl implements OrderService {
             }
 
             if (product.getStatus() == ProductStatus.DELISTED) {
-                throw new IllegalArgumentException("Product is delisted: " + product.getName());
+                throw new ConflictException("Product is delisted: " + product.getName());
             }
 
             // Check and decrement in one atomic UPDATE; a read-then-write here lets concurrent orders oversell.
             if (!productRepository.tryDecrementStock(product.getId(), cartItem.getQuantity())) {
-                throw new IllegalArgumentException("Insufficient stock for product: " + product.getName() +
+                throw new ConflictException("Insufficient stock for product: " + product.getName() +
                         ", requested: " + cartItem.getQuantity());
             }
 
@@ -112,7 +114,7 @@ public class OrderServiceImpl implements OrderService {
         }
 
         Order order = orderRepository.findById(orderDTO.getId())
-                .orElseThrow(() -> new IllegalArgumentException("Order not found with id: " + orderDTO.getId()));
+                .orElseThrow(() -> new NotFoundException("Order not found with id: " + orderDTO.getId()));
 
         if (orderDTO.getStatus() != null) {
             OrderStatus newStatus;
@@ -152,7 +154,7 @@ public class OrderServiceImpl implements OrderService {
             throw new IllegalArgumentException("Order ID must not be null.");
         }
         return orderRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Order not found with id: " + id));
+                .orElseThrow(() -> new NotFoundException("Order not found with id: " + id));
     }
 
     @Override

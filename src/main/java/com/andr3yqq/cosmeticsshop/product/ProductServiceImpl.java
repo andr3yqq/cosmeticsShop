@@ -1,6 +1,8 @@
 package com.andr3yqq.cosmeticsshop.product;
 
 import com.andr3yqq.cosmeticsshop.brand.BrandRepository;
+import com.andr3yqq.cosmeticsshop.exception.ConflictException;
+import com.andr3yqq.cosmeticsshop.exception.NotFoundException;
 import com.andr3yqq.cosmeticsshop.image.Image;
 import com.andr3yqq.cosmeticsshop.image.ImageDTO;
 import jakarta.transaction.Transactional;
@@ -25,33 +27,33 @@ public class ProductServiceImpl implements ProductService {
         if (brandRepository.findByName(productDTO.getBrand()).isEmpty()) {
             throw new IllegalArgumentException("Brand not found with name: " + productDTO.getBrand());
         }
-        if (getProductBySku(productDTO.getSku()) == null) {
-            Product product = new Product(
-                    productDTO.getSku(),
-                    productDTO.getBrand(),
-                    productDTO.getName(),
-                    productDTO.getDescription(),
-                    productDTO.getPrice(),
-                    productDTO.getAvailableStock(),
-                    parseEnum(ProductStatus.class, productDTO.getStatus(), "product status"),
-                    parseEnum(ProductCategory.class, productDTO.getCategory(), "product category")
-            );
-            
-            product.setFeatures(productDTO.getFeatures());
-            
-            if (productDTO.getImages() != null) {
-                List<Image> images = new ArrayList<>();
-                for (ImageDTO imageDTO : productDTO.getImages()) {
-                    Image image = new Image(imageDTO.getId(), imageDTO.getImageUrl(), imageDTO.getName(), imageDTO.getType());
-                    image.setProduct(product);
-                    images.add(image);
-                }
-                product.setImages(images);
-            }
-            
-            return productRepository.save(product);
+        if (productRepository.findBySku(productDTO.getSku()) != null) {
+            throw new ConflictException("Product with SKU " + productDTO.getSku() + " already exists");
         }
-        return null;
+        Product product = new Product(
+                productDTO.getSku(),
+                productDTO.getBrand(),
+                productDTO.getName(),
+                productDTO.getDescription(),
+                productDTO.getPrice(),
+                productDTO.getAvailableStock(),
+                parseEnum(ProductStatus.class, productDTO.getStatus(), "product status"),
+                parseEnum(ProductCategory.class, productDTO.getCategory(), "product category")
+        );
+        
+        product.setFeatures(productDTO.getFeatures());
+        
+        if (productDTO.getImages() != null) {
+            List<Image> images = new ArrayList<>();
+            for (ImageDTO imageDTO : productDTO.getImages()) {
+                Image image = new Image(imageDTO.getId(), imageDTO.getImageUrl(), imageDTO.getName(), imageDTO.getType());
+                image.setProduct(product);
+                images.add(image);
+            }
+            product.setImages(images);
+        }
+        
+        return productRepository.save(product);
     }
 
     @Override
@@ -61,35 +63,32 @@ public class ProductServiceImpl implements ProductService {
             throw new IllegalArgumentException("Brand not found with name: " + productDTO.getBrand());
         }
         Product product = getProductById(productDTO.getId());
-        if (product != null) {
-            product.setSku(productDTO.getSku());
-            product.setBrand(productDTO.getBrand());
-            product.setName(productDTO.getName());
-            product.setDescription(productDTO.getDescription());
-            product.setLastPrice(product.getPrice());
-            product.setPrice(productDTO.getPrice());
-            product.setAvailableStock(productDTO.getAvailableStock());
-            product.setCategory(parseEnum(ProductCategory.class, productDTO.getCategory(), "product category"));
-            product.setStatus(parseEnum(ProductStatus.class, productDTO.getStatus(), "product status"));
-            
-            if (product.getImages() == null) {
-                product.setImages(new ArrayList<>());
-            } else {
-                product.getImages().clear();
-            }
-
-            if (productDTO.getImages() != null) {
-                for (ImageDTO imageDTO : productDTO.getImages()) {
-                    Image image = new Image(imageDTO.getId(), imageDTO.getImageUrl(), imageDTO.getName(), imageDTO.getType());
-                    image.setProduct(product);
-                    product.getImages().add(image);
-                }
-            }
-            
-            product.setFeatures(productDTO.getFeatures());
-            return productRepository.save(product);
+        product.setSku(productDTO.getSku());
+        product.setBrand(productDTO.getBrand());
+        product.setName(productDTO.getName());
+        product.setDescription(productDTO.getDescription());
+        product.setLastPrice(product.getPrice());
+        product.setPrice(productDTO.getPrice());
+        product.setAvailableStock(productDTO.getAvailableStock());
+        product.setCategory(parseEnum(ProductCategory.class, productDTO.getCategory(), "product category"));
+        product.setStatus(parseEnum(ProductStatus.class, productDTO.getStatus(), "product status"));
+        
+        if (product.getImages() == null) {
+            product.setImages(new ArrayList<>());
+        } else {
+            product.getImages().clear();
         }
-        return null;
+
+        if (productDTO.getImages() != null) {
+            for (ImageDTO imageDTO : productDTO.getImages()) {
+                Image image = new Image(imageDTO.getId(), imageDTO.getImageUrl(), imageDTO.getName(), imageDTO.getType());
+                image.setProduct(product);
+                product.getImages().add(image);
+            }
+        }
+        
+        product.setFeatures(productDTO.getFeatures());
+        return productRepository.save(product);
     }
 
     @Override
@@ -99,12 +98,17 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public Product getProductById(Long id) {
-        return productRepository.findById(id).orElse(null);
+        return productRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Product not found with id: " + id));
     }
 
     @Override
     public Product getProductBySku(String sku) {
-        return productRepository.findBySku(sku);
+        Product product = productRepository.findBySku(sku);
+        if (product == null) {
+            throw new NotFoundException("Product not found with SKU: " + sku);
+        }
+        return product;
     }
 
     @Override

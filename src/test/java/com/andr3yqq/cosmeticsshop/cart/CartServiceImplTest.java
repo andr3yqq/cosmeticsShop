@@ -1,5 +1,6 @@
 package com.andr3yqq.cosmeticsshop.cart;
 
+import com.andr3yqq.cosmeticsshop.exception.NotFoundException;
 import com.andr3yqq.cosmeticsshop.product.Product;
 import com.andr3yqq.cosmeticsshop.product.ProductRepository;
 import com.andr3yqq.cosmeticsshop.user.User;
@@ -128,7 +129,7 @@ class CartServiceImplTest {
 
         when(userRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () -> cartService.createCart(newCartDTO));
+        assertThrows(NotFoundException.class, () -> cartService.createCart(newCartDTO));
     }
 
     @Test
@@ -148,7 +149,7 @@ class CartServiceImplTest {
     void updateCart_CartNotFound_ThrowsException() {
         when(cartRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () -> cartService.updateCart(cartDTO));
+        assertThrows(NotFoundException.class, () -> cartService.updateCart(cartDTO));
     }
 
     @Test
@@ -177,7 +178,7 @@ class CartServiceImplTest {
     void getCartById_NotFound_ThrowsException() {
         when(cartRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () -> cartService.getCartById(1L));
+        assertThrows(NotFoundException.class, () -> cartService.getCartById(1L));
     }
 
     @Test

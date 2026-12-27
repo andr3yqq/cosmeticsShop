@@ -26,9 +26,6 @@ public class BrandController {
     @GetMapping("/{id}")
     public ResponseEntity<BrandDTO> getBrandById(@PathVariable Long id) {
         Brand brand = brandService.getBrandById(id);
-        if (brand == null) {
-            return ResponseEntity.notFound().build();
-        }
         return ResponseEntity.ok(brandMapper.toBrandDTO(brand));
     }
 

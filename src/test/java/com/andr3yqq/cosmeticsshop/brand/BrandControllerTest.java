@@ -72,7 +72,7 @@ class BrandControllerTest {
 
     @Test
     void getBrandById_NotFound_ReturnsNotFound() throws Exception {
-        when(brandService.getBrandById(1L)).thenReturn(null);
+        when(brandService.getBrandById(1L)).thenThrow(new NotFoundException("Brand not found"));
 
         mockMvc.perform(get("/api/brands/1")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))

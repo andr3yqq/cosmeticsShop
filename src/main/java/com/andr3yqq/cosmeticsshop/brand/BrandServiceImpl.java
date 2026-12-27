@@ -1,5 +1,6 @@
 package com.andr3yqq.cosmeticsshop.brand;
 
+import com.andr3yqq.cosmeticsshop.exception.ConflictException;
 import com.andr3yqq.cosmeticsshop.exception.NotFoundException;
 import com.andr3yqq.cosmeticsshop.image.Image;
 import com.andr3yqq.cosmeticsshop.image.ImageRepository;
@@ -21,7 +22,7 @@ public class BrandServiceImpl implements BrandService {
     @Override
     public Brand createBrand(BrandDTO brandDTO) {
         if (brandRepository.findByName(brandDTO.getName()).isPresent()) {
-            throw new IllegalArgumentException("Brand with name " + brandDTO.getName() + " already exists");
+            throw new ConflictException("Brand with name " + brandDTO.getName() + " already exists");
         }
         Brand brand = brandMapper.toBrand(brandDTO);
         if (brandDTO.getImageId() != null) {
@@ -44,7 +45,7 @@ public class BrandServiceImpl implements BrandService {
 
         if (!existingBrand.getName().equals(brandDTO.getName()) &&
                 brandRepository.findByName(brandDTO.getName()).isPresent()) {
-            throw new IllegalArgumentException("Brand with name " + brandDTO.getName() + " already exists");
+            throw new ConflictException("Brand with name " + brandDTO.getName() + " already exists");
         }
 
         existingBrand.setName(brandDTO.getName());
@@ -64,7 +65,8 @@ public class BrandServiceImpl implements BrandService {
     @Override
     @Transactional(readOnly = true)
     public Brand getBrandById(Long id) {
-        return brandRepository.findById(id).orElse(null);
+        return brandRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Brand not found with id: " + id));
     }
 
     @Override

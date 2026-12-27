@@ -91,12 +91,10 @@ class ImageServiceImplTest {
     }
 
     @Test
-    void getImageById_NotFound_ReturnsNull() {
+    void getImageById_NotFound_ThrowsException() {
         when(imageRepository.findById(1L)).thenReturn(Optional.empty());
 
-        Image result = imageService.getImageById(1L);
-
-        assertNull(result);
+        assertThrows(NotFoundException.class, () -> imageService.getImageById(1L));
     }
 
     @Test

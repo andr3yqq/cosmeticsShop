@@ -1,5 +1,6 @@
 package com.andr3yqq.cosmeticsshop.cart;
 
+import com.andr3yqq.cosmeticsshop.exception.ForbiddenException;
 import com.andr3yqq.cosmeticsshop.user.User;
 import com.andr3yqq.cosmeticsshop.user.UserService;
 import jakarta.validation.Valid;
@@ -32,18 +33,14 @@ public class CartController {
         }
 
         if (!hasRequiredRole(user)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            throw new ForbiddenException("Access denied.");
         }
 
-        try {
-            // Get or create the cart for this user
-            CartDTO initialDTO = new CartDTO();
-            initialDTO.setUserId(user.getId());
-            Cart cart = cartService.createCart(initialDTO);
-            return ResponseEntity.ok(cartMapper.toCartDTO(cart));
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
+        // Get or create the cart for this user
+        CartDTO initialDTO = new CartDTO();
+        initialDTO.setUserId(user.getId());
+        Cart cart = cartService.createCart(initialDTO);
+        return ResponseEntity.ok(cartMapper.toCartDTO(cart));
     }
 
     @PutMapping("/me")
@@ -55,28 +52,19 @@ public class CartController {
         }
 
         if (!hasRequiredRole(user)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            throw new ForbiddenException("Access denied.");
         }
 
-        try {
-            Cart existingCart = cartService.getCartById(cartDTO.getId());
-            if (existingCart == null) {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-            }
+        Cart existingCart = cartService.getCartById(cartDTO.getId());
 
-            // Enforce ownership: Cart must belong to the authenticated user
-            if (!isOwnerOrAdmin(user, existingCart)) {
-                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-            }
-
-            cartDTO.setUserId(user.getId()); // ensure they don't overwrite user ID to someone else
-            Cart updatedCart = cartService.updateCart(cartDTO);
-            return ResponseEntity.ok(cartMapper.toCartDTO(updatedCart));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        // Enforce ownership: Cart must belong to the authenticated user
+        if (!isOwnerOrAdmin(user, existingCart)) {
+            throw new ForbiddenException("Access denied.");
         }
+
+        cartDTO.setUserId(user.getId()); // ensure they don't overwrite user ID to someone else
+        Cart updatedCart = cartService.updateCart(cartDTO);
+        return ResponseEntity.ok(cartMapper.toCartDTO(updatedCart));
     }
 
     @PostMapping("/me/clear")
@@ -88,27 +76,18 @@ public class CartController {
         }
 
         if (!hasRequiredRole(user)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            throw new ForbiddenException("Access denied.");
         }
 
-        try {
-            Cart existingCart = cartService.getCartById(cartDTO.getId());
-            if (existingCart == null) {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-            }
+        Cart existingCart = cartService.getCartById(cartDTO.getId());
 
-            if (!isOwnerOrAdmin(user, existingCart)) {
-                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-            }
-
-            cartDTO.setUserId(user.getId());
-            Cart clearedCart = cartService.clearCart(cartDTO);
-            return ResponseEntity.ok(cartMapper.toCartDTO(clearedCart));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        if (!isOwnerOrAdmin(user, existingCart)) {
+            throw new ForbiddenException("Access denied.");
         }
+
+        cartDTO.setUserId(user.getId());
+        Cart clearedCart = cartService.clearCart(cartDTO);
+        return ResponseEntity.ok(cartMapper.toCartDTO(clearedCart));
     }
 
     @PutMapping("/items")
@@ -120,26 +99,17 @@ public class CartController {
         }
 
         if (!hasRequiredRole(user)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            throw new ForbiddenException("Access denied.");
         }
 
-        try {
-            CartItem existingItem = cartService.getCartItemById(cartItemDTO.getId());
-            if (existingItem == null) {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-            }
+        CartItem existingItem = cartService.getCartItemById(cartItemDTO.getId());
 
-            if (!isOwnerOrAdmin(user, existingItem.getCart())) {
-                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-            }
-
-            CartItem updatedItem = cartService.updateCartItem(cartItemDTO);
-            return ResponseEntity.ok(cartMapper.toCartItemDTO(updatedItem));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        if (!isOwnerOrAdmin(user, existingItem.getCart())) {
+            throw new ForbiddenException("Access denied.");
         }
+
+        CartItem updatedItem = cartService.updateCartItem(cartItemDTO);
+        return ResponseEntity.ok(cartMapper.toCartItemDTO(updatedItem));
     }
 
     @DeleteMapping("/items/{id}")
@@ -151,26 +121,17 @@ public class CartController {
         }
 
         if (!hasRequiredRole(user)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            throw new ForbiddenException("Access denied.");
         }
 
-        try {
-            CartItem existingItem = cartService.getCartItemById(id);
-            if (existingItem == null) {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-            }
+        CartItem existingItem = cartService.getCartItemById(id);
 
-            if (!isOwnerOrAdmin(user, existingItem.getCart())) {
-                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-            }
-
-            CartItem deletedItem = cartService.deleteCartItemById(id);
-            return ResponseEntity.ok(cartMapper.toCartItemDTO(deletedItem));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        if (!isOwnerOrAdmin(user, existingItem.getCart())) {
+            throw new ForbiddenException("Access denied.");
         }
+
+        CartItem deletedItem = cartService.deleteCartItemById(id);
+        return ResponseEntity.ok(cartMapper.toCartItemDTO(deletedItem));
     }
 
     @PostMapping("/price")
@@ -182,22 +143,18 @@ public class CartController {
         }
 
         if (!hasRequiredRole(user)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            throw new ForbiddenException("Access denied.");
         }
 
-        try {
-            if (cartDTO.getId() != null) {
-                Cart existingCart = cartService.getCartById(cartDTO.getId());
-                if (existingCart != null && !isOwnerOrAdmin(user, existingCart)) {
-                    return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-                }
+        if (cartDTO.getId() != null) {
+            Cart existingCart = cartService.getCartById(cartDTO.getId());
+            if (!isOwnerOrAdmin(user, existingCart)) {
+                throw new ForbiddenException("Access denied.");
             }
-
-            BigDecimal price = cartService.getFullCartPrice(cartDTO);
-            return ResponseEntity.ok(price);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
+
+        BigDecimal price = cartService.getFullCartPrice(cartDTO);
+        return ResponseEntity.ok(price);
     }
 
     private User getAuthenticatedUser() {

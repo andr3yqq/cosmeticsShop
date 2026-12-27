@@ -1,5 +1,7 @@
 package com.andr3yqq.cosmeticsshop.product;
 
+import com.andr3yqq.cosmeticsshop.exception.ConflictException;
+import com.andr3yqq.cosmeticsshop.exception.NotFoundException;
 import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -91,14 +93,13 @@ class ProductControllerTest {
 
     @Test
     void createProduct_Failure() throws Exception {
-        when(productService.createProduct(any(ProductDTO.class))).thenReturn(null);
-        when(productMapper.toProductDTO(null)).thenReturn(null);
+        when(productService.createProduct(any(ProductDTO.class))).thenThrow(new ConflictException("rejected"));
 
         mockMvc.perform(post("/api/products/create")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(productDTO)))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.sku").value("SKU-123"));
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("rejected"));
     }
 
     @Test
@@ -115,14 +116,13 @@ class ProductControllerTest {
 
     @Test
     void updateProduct_Failure() throws Exception {
-        when(productService.updateProduct(any(ProductDTO.class))).thenReturn(null);
-        when(productMapper.toProductDTO(null)).thenReturn(null);
+        when(productService.updateProduct(any(ProductDTO.class))).thenThrow(new NotFoundException("rejected"));
 
         mockMvc.perform(put("/api/products/update")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(productDTO)))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.sku").value("SKU-123"));
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("rejected"));
     }
 
     @Test

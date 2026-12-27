@@ -1,5 +1,6 @@
 package com.andr3yqq.cosmeticsshop.order;
 
+import com.andr3yqq.cosmeticsshop.exception.ConflictException;
 import com.andr3yqq.cosmeticsshop.cart.Cart;
 import com.andr3yqq.cosmeticsshop.cart.CartItem;
 import com.andr3yqq.cosmeticsshop.cart.CartRepository;
@@ -85,7 +86,7 @@ class OrderServiceConcurrencyTest {
 
             assertEquals(1, successes, "exactly one buyer should get the last unit");
             assertEquals(1, failures.size());
-            assertInstanceOf(IllegalArgumentException.class, failures.getFirst());
+            assertInstanceOf(ConflictException.class, failures.getFirst());
 
             Product reloaded = productRepository.findById(product.getId()).orElseThrow();
             assertEquals(0L, reloaded.getAvailableStock());
