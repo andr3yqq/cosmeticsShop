@@ -16,9 +16,12 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.client.ResourceAccessException;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -33,6 +36,9 @@ class UserServiceImplTest {
 
     @Mock
     private RoleRepository roleRepository;
+
+    @Mock
+    private Auth0UserInfoClient userInfoClient;
 
     @InjectMocks
     private UserServiceImpl userService;
@@ -68,19 +74,95 @@ class UserServiceImplTest {
     @Test
     void getOrCreateUserFromJwt_ExistingUser() {
         org.springframework.security.oauth2.jwt.Jwt jwt = mock(org.springframework.security.oauth2.jwt.Jwt.class, withSettings().strictness(Strictness.LENIENT));
-        when(jwt.getClaim("email")).thenReturn("test@example.com");
-        when(userRepository.getUserByEmail("test@example.com")).thenReturn(Optional.of(user));
+        when(jwt.getSubject()).thenReturn("auth0|123");
+        when(userRepository.findByAuth0Sub("auth0|123")).thenReturn(Optional.of(user));
 
         User result = userService.getOrCreateUserFromJwt(jwt);
 
-        assertNotNull(result);
-        assertEquals("test@example.com", result.getEmail());
+        assertSame(user, result);
+        verifyNoInteractions(userInfoClient);
+        verify(userRepository, never()).getUserByEmail(any());
         verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void getOrCreateUserFromJwt_FirstLogin_UsesUserInfoWhenTokenHasNoEmail() {
+        Jwt jwt = jwtWithSub();
+        when(userInfoClient.fetchProfile(jwt)).thenReturn(Map.of(
+                "email", "new@example.com", "email_verified", true, "given_name", "Jane", "family_name", "Smith"));
+        when(roleRepository.getRoleByName("ROLE_USER")).thenReturn(role);
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        User result = userService.getOrCreateUserFromJwt(jwt);
+
+        assertEquals("auth0|123", result.getAuth0Sub());
+        assertEquals("new@example.com", result.getEmail());
+        assertEquals("Jane", result.getFirstName());
+        assertEquals("Smith", result.getLastName());
+    }
+
+    @Test
+    void getOrCreateUserFromJwt_FirstLogin_UserInfoFails_DoesNotSaveUser() {
+        Jwt jwt = jwtWithSub();
+        when(userInfoClient.fetchProfile(jwt)).thenThrow(new ResourceAccessException("timeout"));
+
+        assertThrows(ResourceAccessException.class, () -> userService.getOrCreateUserFromJwt(jwt));
+
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void getOrCreateUserFromJwt_LinksExistingAccountByVerifiedEmail() {
+        Jwt jwt = jwtWithSub();
+        when(jwt.getClaim("email")).thenReturn("test@example.com");
+        when(jwt.getClaim("email_verified")).thenReturn(true);
+        when(userRepository.getUserByEmail("test@example.com")).thenReturn(Optional.of(user));
+        when(roleRepository.getRoleByName("ROLE_USER")).thenReturn(role);
+        when(userRepository.save(user)).thenReturn(user);
+
+        User result = userService.getOrCreateUserFromJwt(jwt);
+
+        assertSame(user, result);
+        assertEquals("auth0|123", result.getAuth0Sub());
+        verifyNoInteractions(userInfoClient);
+    }
+
+    @Test
+    void getOrCreateUserFromJwt_DoesNotLinkByUnverifiedEmail() {
+        Jwt jwt = jwtWithSub();
+        when(jwt.getClaim("email")).thenReturn("test@example.com");
+        when(jwt.getClaim("email_verified")).thenReturn(false);
+        when(userRepository.getUserByEmail("test@example.com")).thenReturn(Optional.of(user));
+
+        assertThrows(IllegalStateException.class, () -> userService.getOrCreateUserFromJwt(jwt));
+
+        assertNull(user.getAuth0Sub());
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void getOrCreateUserFromJwt_DoesNotTakeOverAccountLinkedToAnotherSub() {
+        user.setAuth0Sub("google-oauth2|999");
+        Jwt jwt = jwtWithSub();
+        when(jwt.getClaim("email")).thenReturn("test@example.com");
+        when(jwt.getClaim("email_verified")).thenReturn(true);
+        when(userRepository.getUserByEmail("test@example.com")).thenReturn(Optional.of(user));
+
+        assertThrows(IllegalStateException.class, () -> userService.getOrCreateUserFromJwt(jwt));
+
+        assertEquals("google-oauth2|999", user.getAuth0Sub());
+    }
+
+    private Jwt jwtWithSub() {
+        Jwt jwt = mock(Jwt.class, withSettings().strictness(Strictness.LENIENT));
+        when(jwt.getSubject()).thenReturn("auth0|123");
+        return jwt;
     }
 
     @Test
     void getOrCreateUserFromJwt_NewUser_Success() {
         org.springframework.security.oauth2.jwt.Jwt jwt = mock(org.springframework.security.oauth2.jwt.Jwt.class, withSettings().strictness(Strictness.LENIENT));
+        when(jwt.getSubject()).thenReturn("auth0|123");
         when(jwt.getClaim("email")).thenReturn("new@example.com");
         when(jwt.getClaim("given_name")).thenReturn("Jane");
         when(jwt.getClaim("family_name")).thenReturn("Smith");
@@ -102,6 +184,7 @@ class UserServiceImplTest {
     @Test
     void getOrCreateUserFromJwt_NewUser_FallbackName() {
         org.springframework.security.oauth2.jwt.Jwt jwt = mock(org.springframework.security.oauth2.jwt.Jwt.class, withSettings().strictness(Strictness.LENIENT));
+        when(jwt.getSubject()).thenReturn("auth0|123");
         when(jwt.getClaim("email")).thenReturn("new@example.com");
         when(jwt.getClaim("given_name")).thenReturn(null);
         when(jwt.getClaim("family_name")).thenReturn(null);
@@ -121,6 +204,7 @@ class UserServiceImplTest {
     @Test
     void getOrCreateUserFromJwt_NewUser_CustomClaimNamespaceWithSlash() {
         org.springframework.security.oauth2.jwt.Jwt jwt = mock(org.springframework.security.oauth2.jwt.Jwt.class, withSettings().strictness(Strictness.LENIENT));
+        when(jwt.getSubject()).thenReturn("auth0|123");
         
         java.util.Map<String, Object> claims = new java.util.HashMap<>();
         claims.put("https://cosmetics-shop.com/email", "custom@example.com");
@@ -146,6 +230,7 @@ class UserServiceImplTest {
     @Test
     void getOrCreateUserFromJwt_NewUser_CustomClaimNamespaceWithoutSlash() {
         org.springframework.security.oauth2.jwt.Jwt jwt = mock(org.springframework.security.oauth2.jwt.Jwt.class, withSettings().strictness(Strictness.LENIENT));
+        when(jwt.getSubject()).thenReturn("auth0|123");
         
         java.util.Map<String, Object> claims = new java.util.HashMap<>();
         claims.put("https://cosmetics-shop.com/email", "custom@example.com");

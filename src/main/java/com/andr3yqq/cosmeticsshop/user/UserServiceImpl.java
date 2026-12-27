@@ -1,13 +1,10 @@
 package com.andr3yqq.cosmeticsshop.user;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.client.RestTemplate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -20,64 +17,13 @@ public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
+    private final Auth0UserInfoClient userInfoClient;
 
     @Override
     public User getOrCreateUserFromJwt(Jwt jwt) {
-        String email = getClaimBySuffix(jwt, "email");
-        String firstName = getClaimBySuffix(jwt, "given_name");
-        String lastName = getClaimBySuffix(jwt, "family_name");
-
-        if (email == null) {
-            // Attempt to retrieve profile from Auth0 /userinfo endpoint
-            try {
-                String issuer = jwt.getIssuer() != null ? jwt.getIssuer().toString() : null;
-                if (issuer != null) {
-                    if (!issuer.endsWith("/")) {
-                        issuer += "/";
-                    }
-                    String userinfoUrl = issuer + "userinfo";
-                    
-                    RestTemplate restTemplate = new RestTemplate();
-                    HttpHeaders headers = new HttpHeaders();
-                    headers.setBearerAuth(jwt.getTokenValue());
-                    HttpEntity<Void> entity = new HttpEntity<>(headers);
-                    
-                    var response = restTemplate.exchange(
-                        userinfoUrl,
-                        org.springframework.http.HttpMethod.GET,
-                        entity,
-                        java.util.Map.class
-                    );
-                    
-                    if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                        Map<String, Object> body = response.getBody();
-                        if (body.get("email") != null) {
-                            email = body.get("email").toString();
-                        }
-                        if (body.get("given_name") != null) {
-                            firstName = body.get("given_name").toString();
-                        } else if (body.get("nickname") != null) {
-                            firstName = body.get("nickname").toString();
-                        } else if (body.get("name") != null) {
-                            firstName = body.get("name").toString();
-                        }
-                        
-                        if (body.get("family_name") != null) {
-                            lastName = body.get("family_name").toString();
-                        }
-                    }
-                }
-            } catch (Exception e) {
-                System.err.println("Failed to fetch profile from Auth0 userinfo: " + e.getMessage());
-            }
-        }
-
-        if (email == null) {
-            email = jwt.getSubject();
-        }
-
-        if (email == null) {
-            throw new IllegalArgumentException("JWT does not contain email or subject claims.");
+        String sub = jwt.getSubject();
+        if (sub == null) {
+            throw new IllegalArgumentException("JWT does not contain a subject claim.");
         }
 
         List<String> jwtRoles = getRolesFromJwt(jwt);
@@ -92,26 +38,54 @@ public class UserServiceImpl implements UserService {
             }
         }
 
-        var existingUserOpt = userRepository.getUserByEmail(email);
-        if (existingUserOpt.isPresent()) {
-            User existingUser = existingUserOpt.get();
-            // JIT synchronize role if it has changed
-            if (existingUser.getRole() == null || !existingUser.getRole().getName().equalsIgnoreCase(roleName)) {
-                Role role = roleRepository.getRoleByName(roleName);
-                if (role == null) {
-                    role = new Role();
-                    role.setName(roleName);
-                    role = roleRepository.save(role);
-                }
-                existingUser.setRole(role);
-                existingUser = userRepository.save(existingUser);
-            }
-            return existingUser;
+        User user = userRepository.findByAuth0Sub(sub).orElse(null);
+        if (user == null) {
+            user = linkOrBuildUser(jwt, sub);
+        } else if (user.getRole() != null && user.getRole().getName().equalsIgnoreCase(roleName)) {
+            return user;
         }
 
-        User user = new User();
-        user.setEmail(email);
-        user.setPassword("EXTERNAL_AUTH0_MANAGED");
+        user.setRole(getOrCreateRole(roleName));
+        return userRepository.save(user);
+    }
+
+    /**
+     * First login of this Auth0 identity: links it to an account created before auth0_sub
+     * existed, or builds a new one. This is the only place that may call Auth0 /userinfo.
+     */
+    private User linkOrBuildUser(Jwt jwt, String sub) {
+        String email = getClaimBySuffix(jwt, "email");
+        String emailVerified = getClaimBySuffix(jwt, "email_verified");
+        String firstName = getClaimBySuffix(jwt, "given_name");
+        String lastName = getClaimBySuffix(jwt, "family_name");
+
+        if (email == null || emailVerified == null) {
+            Map<String, Object> profile = userInfoClient.fetchProfile(jwt);
+            if (profile.get("email") != null) {
+                email = profile.get("email").toString();
+                emailVerified = String.valueOf(profile.get("email_verified"));
+            }
+            if (firstName == null) {
+                firstName = firstNonNull(profile, "given_name", "nickname", "name");
+            }
+            if (lastName == null) {
+                lastName = firstNonNull(profile, "family_name");
+            }
+        }
+
+        boolean trustedEmail = email == null || Boolean.parseBoolean(emailVerified);
+        if (email == null) {
+            email = sub;
+        }
+
+        User existingUser = userRepository.getUserByEmail(email).orElse(null);
+        if (existingUser != null) {
+            if (existingUser.getAuth0Sub() != null || !trustedEmail) {
+                throw new IllegalStateException("Email is already used by another account.");
+            }
+            existingUser.setAuth0Sub(sub);
+            return existingUser;
+        }
 
         if (firstName == null) {
             String fullName = getClaimBySuffix(jwt, "name");
@@ -125,19 +99,29 @@ public class UserServiceImpl implements UserService {
             }
         }
 
-        user.setFirstName(firstName);
-        user.setLastName(lastName != null ? lastName : "User");
+        User user = new User(email, "EXTERNAL_AUTH0_MANAGED", firstName, lastName != null ? lastName : "User");
+        user.setAuth0Sub(sub);
         user.setActive(true);
+        return user;
+    }
 
+    private Role getOrCreateRole(String roleName) {
         Role role = roleRepository.getRoleByName(roleName);
         if (role == null) {
             role = new Role();
             role.setName(roleName);
             role = roleRepository.save(role);
         }
-        user.setRole(role);
+        return role;
+    }
 
-        return userRepository.save(user);
+    private String firstNonNull(Map<String, Object> profile, String... keys) {
+        for (String key : keys) {
+            if (profile.get(key) != null) {
+                return profile.get(key).toString();
+            }
+        }
+        return null;
     }
 
     @Override
@@ -148,7 +132,6 @@ public class UserServiceImpl implements UserService {
             user.setLastName(userDTO.getLastName());
             user.setPhoneNumber(userDTO.getPhoneNumber());
 
-            // Email (used to match Auth0 logins), active flag and role are admin-only
             Authentication authentication =
                     SecurityContextHolder.getContext().getAuthentication();
             boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
@@ -160,13 +143,7 @@ public class UserServiceImpl implements UserService {
             }
 
             if (userDTO.getRole() != null && isAdmin) {
-                Role role = roleRepository.getRoleByName(userDTO.getRole());
-                if (role == null) {
-                    role = new Role();
-                    role.setName(userDTO.getRole());
-                    role = roleRepository.save(role);
-                }
-                user.setRole(role);
+                user.setRole(getOrCreateRole(userDTO.getRole()));
             }
 
             return userRepository.save(user);

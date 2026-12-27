@@ -24,6 +24,9 @@ public class User implements UserDetails {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    // Auth0 user id (JWT "sub")
+    @Column(name="auth0_sub", unique = true)
+    private String auth0Sub;
     @Column(name="email", unique = true, nullable = false)
     private String email;
     @Column(name="password", nullable = false)
