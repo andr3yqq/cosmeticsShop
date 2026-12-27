@@ -3,7 +3,6 @@ package com.andr3yqq.cosmeticsshop.address;
 import com.andr3yqq.cosmeticsshop.exception.NotFoundException;
 import com.andr3yqq.cosmeticsshop.config.SecurityConfig;
 import com.andr3yqq.cosmeticsshop.user.CurrentUserService;
-import com.andr3yqq.cosmeticsshop.user.Role;
 import com.andr3yqq.cosmeticsshop.user.User;
 import com.andr3yqq.cosmeticsshop.user.UserService;
 import tools.jackson.databind.ObjectMapper;
@@ -48,20 +47,14 @@ class AddressControllerTest {
     private AddressDTO addressDTO;
     private Address address;
     private User user;
-    private Role userRole;
-    private Role adminRole;
 
     @BeforeEach
     void setUp() {
-        userRole = new Role(1L, "ROLE_USER", LocalDateTime.now(), LocalDateTime.now());
-        adminRole = new Role(2L, "ROLE_ADMIN", LocalDateTime.now(), LocalDateTime.now());
-
         addressDTO = new AddressDTO(1L, "123 Street", "Apt 1", "City", "State", "12345", "Country", LocalDateTime.now(), LocalDateTime.now());
         address = new Address(1L, "123 Street", "Apt 1", "City", "State", "12345", "Country", LocalDateTime.now(), LocalDateTime.now());
 
         user = new User("test@example.com", "John", "Doe");
         user.setId(2L);
-        user.setRole(userRole);
     }
 
     @Test
@@ -155,7 +148,6 @@ class AddressControllerTest {
     void getAddressById_Admin_Success() throws Exception {
         User adminUser = new User("admin@example.com", "Admin", "User");
         adminUser.setId(3L);
-        adminUser.setRole(adminRole);
 
         when(userService.getOrCreateUserFromJwt(any(Jwt.class))).thenReturn(adminUser);
         when(addressService.getAddressById(1L)).thenReturn(address);
@@ -170,7 +162,6 @@ class AddressControllerTest {
     void getAddressById_NonOwnerUser_ReturnsForbidden() throws Exception {
         User otherUser = new User("other@example.com", "Other", "User");
         otherUser.setId(4L);
-        otherUser.setRole(userRole);
         otherUser.setAddress(null); // not the owner of address 1
 
         when(userService.getOrCreateUserFromJwt(any(Jwt.class))).thenReturn(otherUser);

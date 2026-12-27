@@ -20,6 +20,7 @@ public class UserController {
     public ResponseEntity<UserResponseDTO> getMe() {
         User user = currentUserService.get();
         UserResponseDTO userResponseDTO = mapToResponseDTO(user, "User profile retrieved successfully");
+        userResponseDTO.setRole(currentUserService.isAdmin() ? "ROLE_ADMIN" : "ROLE_USER");
         return ResponseEntity.ok(userResponseDTO);
     }
 
@@ -58,15 +59,6 @@ public class UserController {
         return ResponseEntity.ok(responseDTOs);
     }
 
-    @GetMapping("/{id}/role")
-    public ResponseEntity<RoleDTO> getUserRole(@PathVariable Long id) {
-        User existingUser = userService.getUserById(id);
-        currentUserService.requireOwnerOrAdmin(existingUser);
-        Role role = userService.getUserRole(id);
-        RoleDTO roleDTO = new RoleDTO(role.getId(), role.getName(), role.getCreatedAt(), role.getUpdatedAt());
-        return ResponseEntity.ok(roleDTO);
-    }
-
     @DeleteMapping("/{id}")
     public ResponseEntity<UserResponseDTO> deleteUser(@PathVariable Long id) {
         User existingUser = userService.getUserById(id);
@@ -80,7 +72,6 @@ public class UserController {
     private UserResponseDTO mapToResponseDTO(User user, String message) {
         if (user == null) return null;
         Long addressId = user.getAddress() != null ? user.getAddress().getId() : null;
-        String roleName = user.getRole() != null ? user.getRole().getName() : null;
 
         return new UserResponseDTO(
                 user.getId(),
@@ -89,7 +80,7 @@ public class UserController {
                 user.getFirstName(),
                 user.getLastName(),
                 user.getPhoneNumber(),
-                roleName,
+                null,
                 user.isActive(),
                 message
         );

@@ -3,7 +3,6 @@ package com.andr3yqq.cosmeticsshop.user;
 import com.andr3yqq.cosmeticsshop.exception.ConflictException;
 import com.andr3yqq.cosmeticsshop.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
@@ -11,16 +10,13 @@ import org.springframework.security.core.Authentication;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
-import java.util.List;
 import java.util.Map;
 
-@Slf4j
 @RequiredArgsConstructor
 @Service
 public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
-    private final RoleRepository roleRepository;
     private final Auth0UserInfoClient userInfoClient;
 
     @Override
@@ -30,19 +26,8 @@ public class UserServiceImpl implements UserService {
             throw new IllegalArgumentException("JWT does not contain a subject claim.");
         }
 
-        List<String> jwtRoles = JwtRoles.from(jwt);
-        log.debug("Extracted roles from JWT: {}", jwtRoles);
-        String roleName = jwtRoles.contains("ROLE_ADMIN") ? "ROLE_ADMIN" : "ROLE_USER";
-
-        User user = userRepository.findByAuth0Sub(sub).orElse(null);
-        if (user == null) {
-            user = linkOrBuildUser(jwt, sub);
-        } else if (user.getRole() != null && user.getRole().getName().equalsIgnoreCase(roleName)) {
-            return user;
-        }
-
-        user.setRole(getOrCreateRole(roleName));
-        return userRepository.save(user);
+        return userRepository.findByAuth0Sub(sub)
+                .orElseGet(() -> userRepository.save(linkOrBuildUser(jwt, sub)));
     }
 
     /**
@@ -101,16 +86,6 @@ public class UserServiceImpl implements UserService {
         return user;
     }
 
-    private Role getOrCreateRole(String roleName) {
-        Role role = roleRepository.getRoleByName(roleName);
-        if (role == null) {
-            role = new Role();
-            role.setName(roleName);
-            role = roleRepository.save(role);
-        }
-        return role;
-    }
-
     private String firstNonNull(Map<String, Object> profile, String... keys) {
         for (String key : keys) {
             if (profile.get(key) != null) {
@@ -137,10 +112,6 @@ public class UserServiceImpl implements UserService {
             user.setActive(userDTO.isActive());
         }
 
-        if (userDTO.getRole() != null && isAdmin) {
-            user.setRole(getOrCreateRole(userDTO.getRole()));
-        }
-
         return userRepository.save(user);
     }
 
@@ -159,15 +130,6 @@ public class UserServiceImpl implements UserService {
     @Override
     public Page<User> getAllUsers(Pageable pageable) {
         return userRepository.findAll(pageable);
-    }
-
-    @Override
-    public Role getUserRole(Long userId) {
-        Role role = getUserById(userId).getRole();
-        if (role == null) {
-            throw new NotFoundException("Role not found for user id: " + userId);
-        }
-        return role;
     }
 
     @Override

@@ -37,9 +37,6 @@ class UserServiceImplTest {
     private UserRepository userRepository;
 
     @Mock
-    private RoleRepository roleRepository;
-
-    @Mock
     private Auth0UserInfoClient userInfoClient;
 
     @InjectMocks
@@ -47,12 +44,10 @@ class UserServiceImplTest {
 
     private UserDTO userDTO;
     private User user;
-    private Role role;
     private Address address;
 
     @BeforeEach
     void setUp() {
-        role = new Role(1L, "ROLE_USER", LocalDateTime.now(), LocalDateTime.now());
         address = new Address(2L, "123 Street", "Apt 1", "City", "State", "12345", "Country", LocalDateTime.now(), LocalDateTime.now());
         
         userDTO = new UserDTO();
@@ -61,13 +56,11 @@ class UserServiceImplTest {
         userDTO.setFirstName("John");
         userDTO.setLastName("Doe");
         userDTO.setPhoneNumber("123456789");
-        userDTO.setRole("ROLE_USER");
         userDTO.setActive(true);
 
         user = new User("test@example.com", "John", "Doe");
         user.setId(1L);
         user.setPhoneNumber("123456789");
-        user.setRole(role);
         user.setAddress(address);
         user.setActive(true);
     }
@@ -91,7 +84,6 @@ class UserServiceImplTest {
         Jwt jwt = jwtWithSub();
         when(userInfoClient.fetchProfile(jwt)).thenReturn(Map.of(
                 "email", "new@example.com", "email_verified", true, "given_name", "Jane", "family_name", "Smith"));
-        when(roleRepository.getRoleByName("ROLE_USER")).thenReturn(role);
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         User result = userService.getOrCreateUserFromJwt(jwt);
@@ -118,7 +110,6 @@ class UserServiceImplTest {
         when(jwt.getClaim("email")).thenReturn("test@example.com");
         when(jwt.getClaim("email_verified")).thenReturn(true);
         when(userRepository.getUserByEmail("test@example.com")).thenReturn(Optional.of(user));
-        when(roleRepository.getRoleByName("ROLE_USER")).thenReturn(role);
         when(userRepository.save(user)).thenReturn(user);
 
         User result = userService.getOrCreateUserFromJwt(jwt);
@@ -154,30 +145,6 @@ class UserServiceImplTest {
         assertEquals("google-oauth2|999", user.getAuth0Sub());
     }
 
-    @Test
-    void getOrCreateUserFromJwt_AdminRole_GrantsAdmin() {
-        Role adminRole = new Role(2L, "ROLE_ADMIN", LocalDateTime.now(), LocalDateTime.now());
-        Jwt jwt = jwtWithSub();
-        when(jwt.getClaim(JwtRoles.CLAIM)).thenReturn(List.of("ADMIN"));
-        when(userRepository.findByAuth0Sub("auth0|123")).thenReturn(Optional.of(user));
-        when(roleRepository.getRoleByName("ROLE_ADMIN")).thenReturn(adminRole);
-        when(userRepository.save(user)).thenReturn(user);
-
-        assertEquals("ROLE_ADMIN", userService.getOrCreateUserFromJwt(jwt).getRole().getName());
-    }
-
-    @Test
-    void getOrCreateUserFromJwt_RoleOrPermissionContainingAdmin_DoesNotGrantAdmin() {
-        Jwt jwt = jwtWithSub();
-        when(jwt.getClaim(JwtRoles.CLAIM)).thenReturn(List.of("NOT_ADMIN", "administrator-readonly"));
-        when(jwt.getClaim("roles")).thenReturn(List.of("ADMIN"));
-        when(jwt.getClaim("permissions")).thenReturn(List.of("ADMIN", "read:admin"));
-        when(userRepository.findByAuth0Sub("auth0|123")).thenReturn(Optional.of(user));
-
-        assertEquals("ROLE_USER", userService.getOrCreateUserFromJwt(jwt).getRole().getName());
-        verify(userRepository, never()).save(any(User.class));
-    }
-
     private Jwt jwtWithSub() {
         Jwt jwt = mock(Jwt.class, withSettings().strictness(Strictness.LENIENT));
         when(jwt.getSubject()).thenReturn("auth0|123");
@@ -192,7 +159,6 @@ class UserServiceImplTest {
         when(jwt.getClaim("given_name")).thenReturn("Jane");
         when(jwt.getClaim("family_name")).thenReturn("Smith");
         when(userRepository.getUserByEmail("new@example.com")).thenReturn(Optional.empty());
-        when(roleRepository.getRoleByName("ROLE_USER")).thenReturn(role);
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         User result = userService.getOrCreateUserFromJwt(jwt);
@@ -201,7 +167,6 @@ class UserServiceImplTest {
         assertEquals("new@example.com", result.getEmail());
         assertEquals("Jane", result.getFirstName());
         assertEquals("Smith", result.getLastName());
-        assertEquals("ROLE_USER", result.getRole().getName());
         verify(userRepository, times(1)).save(any(User.class));
     }
 
@@ -214,7 +179,6 @@ class UserServiceImplTest {
         when(jwt.getClaim("family_name")).thenReturn(null);
         when(jwt.getClaim("name")).thenReturn("SingleName");
         when(userRepository.getUserByEmail("new@example.com")).thenReturn(Optional.empty());
-        when(roleRepository.getRoleByName("ROLE_USER")).thenReturn(role);
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         User result = userService.getOrCreateUserFromJwt(jwt);
@@ -240,7 +204,6 @@ class UserServiceImplTest {
         when(jwt.getClaim("https://cosmetics-shop.com/given_name")).thenReturn("Alex");
         when(jwt.getClaim("https://cosmetics-shop.com/family_name")).thenReturn("Smith");
         when(userRepository.getUserByEmail("custom@example.com")).thenReturn(Optional.empty());
-        when(roleRepository.getRoleByName("ROLE_USER")).thenReturn(role);
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         User result = userService.getOrCreateUserFromJwt(jwt);
@@ -266,7 +229,6 @@ class UserServiceImplTest {
         when(jwt.getClaim("https://cosmetics-shop.com/given_name")).thenReturn("Alex");
         when(jwt.getClaim("https://cosmetics-shop.com/family_name")).thenReturn("Smith");
         when(userRepository.getUserByEmail("custom@example.com")).thenReturn(Optional.empty());
-        when(roleRepository.getRoleByName("ROLE_USER")).thenReturn(role);
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         User result = userService.getOrCreateUserFromJwt(jwt);
@@ -305,7 +267,7 @@ class UserServiceImplTest {
     }
 
     @Test
-    void updateUser_Admin_Success_WithRoleUpdate() {
+    void updateUser_Admin_CanChangeEmailAndActive() {
         // Mock authentication context for ADMIN user
         Authentication authentication = mock(Authentication.class);
         SecurityContext securityContext = mock(SecurityContext.class);
@@ -315,13 +277,10 @@ class UserServiceImplTest {
         SecurityContextHolder.setContext(securityContext);
 
         try {
-            Role adminRole = new Role(2L, "ROLE_ADMIN", LocalDateTime.now(), LocalDateTime.now());
-            userDTO.setRole("ROLE_ADMIN");
             userDTO.setEmail("changed@example.com");
             userDTO.setActive(false);
 
             when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-            when(roleRepository.getRoleByName("ROLE_ADMIN")).thenReturn(adminRole);
             when(userRepository.save(any(User.class))).thenReturn(user);
 
             User updatedUser = userService.updateUser(userDTO);
@@ -329,7 +288,6 @@ class UserServiceImplTest {
             assertNotNull(updatedUser);
             assertEquals("changed@example.com", updatedUser.getEmail());
             assertFalse(updatedUser.isActive());
-            verify(roleRepository, times(1)).getRoleByName("ROLE_ADMIN");
             verify(userRepository, times(1)).save(any(User.class));
         } finally {
             SecurityContextHolder.clearContext();
@@ -390,23 +348,6 @@ class UserServiceImplTest {
     }
 
 
-
-    @Test
-    void getUserRole_Success() {
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-
-        Role userRole = userService.getUserRole(1L);
-
-        assertNotNull(userRole);
-        assertEquals("ROLE_USER", userRole.getName());
-    }
-
-    @Test
-    void getUserRole_Failure_UserNotFound() {
-        when(userRepository.findById(1L)).thenReturn(Optional.empty());
-
-        assertThrows(NotFoundException.class, () -> userService.getUserRole(1L));
-    }
 
     @Test
     void deleteUser_Success() {

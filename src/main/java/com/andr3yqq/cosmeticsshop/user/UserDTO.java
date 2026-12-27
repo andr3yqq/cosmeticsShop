@@ -20,7 +20,6 @@ public class UserDTO {
     @Size(min = 3, max = 30, message = "Last name must be between 3 and 30 characters")
     private String lastName;
     private String phoneNumber;
-    private String role;
     private boolean active;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

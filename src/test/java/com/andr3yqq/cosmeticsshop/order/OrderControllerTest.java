@@ -1,7 +1,6 @@
 package com.andr3yqq.cosmeticsshop.order;
 
 import com.andr3yqq.cosmeticsshop.user.CurrentUserService;
-import com.andr3yqq.cosmeticsshop.user.Role;
 import com.andr3yqq.cosmeticsshop.user.User;
 import com.andr3yqq.cosmeticsshop.user.UserService;
 import tools.jackson.databind.ObjectMapper;
@@ -26,7 +25,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -64,25 +62,18 @@ class OrderControllerTest {
     private ObjectMapper objectMapper;
 
     private User user;
-    private Role role;
     private User adminUser;
-    private Role adminRole;
     private Order order;
     private OrderDTO orderDTO;
 
     @BeforeEach
     void setUp() {
-        role = new Role(1L, "ROLE_USER", LocalDateTime.now(), LocalDateTime.now());
-        adminRole = new Role(2L, "ROLE_ADMIN", LocalDateTime.now(), LocalDateTime.now());
-
         user = new User("test@example.com", "John", "Doe");
         user.setId(1L);
-        user.setRole(role);
         user.setActive(true);
 
         adminUser = new User("admin@example.com", "Admin", "User");
         adminUser.setId(2L);
-        adminUser.setRole(adminRole);
         adminUser.setActive(true);
 
         order = new Order();
@@ -116,7 +107,7 @@ class OrderControllerTest {
         when(authentication.getName()).thenReturn(activeUser.getEmail());
         when(authentication.getPrincipal()).thenReturn(jwtMock);
         
-        String roleName = activeUser.getRole().getName();
+        String roleName = activeUser == adminUser ? "ROLE_ADMIN" : "ROLE_USER";
         doReturn(List.of(new SimpleGrantedAuthority(roleName))).when(authentication).getAuthorities();
 
         SecurityContextHolder.setContext(securityContext);

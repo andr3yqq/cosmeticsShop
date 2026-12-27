@@ -17,7 +17,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -55,25 +54,20 @@ class UserControllerTest {
 
     private UserDTO userDTO;
     private User user;
-    private Role role;
 
     @BeforeEach
     void setUp() {
-        role = new Role(1L, "ROLE_USER", LocalDateTime.now(), LocalDateTime.now());
-        
         userDTO = new UserDTO();
         userDTO.setId(1L);
         userDTO.setEmail("test@example.com");
         userDTO.setFirstName("John");
         userDTO.setLastName("Doe");
         userDTO.setPhoneNumber("123456789");
-        userDTO.setRole("ROLE_USER");
         userDTO.setActive(true);
 
         user = new User("test@example.com", "John", "Doe");
         user.setId(1L);
         user.setPhoneNumber("123456789");
-        user.setRole(role);
         user.setActive(true);
 
         // Stub getUserById for default BOLA security context checks in tests
@@ -101,7 +95,8 @@ class UserControllerTest {
         mockMvc.perform(get("/api/users/me"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("test@example.com"))
-                .andExpect(jsonPath("$.message").value("User profile retrieved successfully"));
+                .andExpect(jsonPath("$.message").value("User profile retrieved successfully"))
+                .andExpect(jsonPath("$.role").value("ROLE_USER"));
     }
 
     @Test
@@ -185,23 +180,6 @@ class UserControllerTest {
     }
 
 
-
-    @Test
-    void getUserRole_Success() throws Exception {
-        when(userService.getUserRole(1L)).thenReturn(role);
-
-        mockMvc.perform(get("/api/users/1/role"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("ROLE_USER"));
-    }
-
-    @Test
-    void getUserRole_NotFound() throws Exception {
-        when(userService.getUserRole(1L)).thenThrow(new NotFoundException("User not found"));
-
-        mockMvc.perform(get("/api/users/1/role"))
-                .andExpect(status().isNotFound());
-    }
 
     @Test
     void deleteUser_Success() throws Exception {

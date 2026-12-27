@@ -10,6 +10,5 @@ public interface UserService {
     User getUserById(Long id);
     User getUserByEmail(String email);
     Page<User> getAllUsers(Pageable pageable);
-    Role getUserRole(Long userId);
     void deleteUser(Long id);
 }
