@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 /**
- * Two users race to buy the last unit of a product. Exactly one order may succeed.
+ * Parallel requests must not oversell stock or restore it twice.
  */
 @Testcontainers
 @SpringBootTest(properties = {
@@ -92,6 +92,37 @@ class OrderServiceConcurrencyTest {
             assertEquals(0L, reloaded.getAvailableStock());
             assertEquals(ProductStatus.OUT_OF_STOCK, reloaded.getStatus());
             assertEquals(1, orderRepository.count());
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @RepeatedTest(10)
+    void twoConcurrentCancels_restoreStockOnce() throws Exception {
+        Product product = productRepository.save(new Product(
+                "SKU-" + UUID.randomUUID(), "Brand", "Lipstick", "desc",
+                new BigDecimal("15.0"), 5L, ProductStatus.IN_STOCK, ProductCategory.values()[0]));
+        Long orderId = placeOrder(createUserWithCart(product, 2)).getId();
+
+        CyclicBarrier startTogether = new CyclicBarrier(2);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Callable<Order> cancel = () -> { startTogether.await(); return orderService.cancelOrder(orderId); };
+            List<Future<Order>> results = List.of(pool.submit(cancel), pool.submit(cancel));
+
+            int successes = 0;
+            for (Future<Order> f : results) {
+                try {
+                    f.get(30, TimeUnit.SECONDS);
+                    successes++;
+                } catch (ExecutionException e) {
+                    assertInstanceOf(ConflictException.class, e.getCause());
+                }
+            }
+
+            assertEquals(1, successes, "only one cancellation should succeed");
+            assertEquals(5L, productRepository.findById(product.getId()).orElseThrow().getAvailableStock());
+            assertEquals(OrderStatus.CANCELLED, orderRepository.findById(orderId).orElseThrow().getStatus());
         } finally {
             pool.shutdownNow();
         }

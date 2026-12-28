@@ -132,6 +132,9 @@ public class OrderServiceImpl implements OrderService {
         if (!currentStatus.canTransitionTo(newStatus)) {
             throw new InvalidOrderStatusTransitionException(currentStatus, newStatus);
         }
+        if (!orderRepository.tryChangeStatus(order.getId(), currentStatus, newStatus)) {
+            throw new ConflictException("Order status was changed by another request. Reload the order and try again.");
+        }
         if (newStatus == OrderStatus.CANCELLED && order.getOrderItems() != null) {
             for (OrderItem orderItem : order.getOrderItems()) {
                 Product product = orderItem.getProduct();

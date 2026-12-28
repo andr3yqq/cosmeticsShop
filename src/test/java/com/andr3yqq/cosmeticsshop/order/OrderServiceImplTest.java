@@ -186,6 +186,7 @@ class OrderServiceImplTest {
         UpdateOrderStatusRequest updateRequest = new UpdateOrderStatusRequest("PAID");
 
         when(orderRepository.findById(1L)).thenReturn(Optional.of(existingOrder));
+        when(orderRepository.tryChangeStatus(1L, OrderStatus.PENDING, OrderStatus.PAID)).thenReturn(true);
         when(orderRepository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Order result = orderService.updateOrderStatus(1L, updateRequest);
@@ -214,6 +215,7 @@ class OrderServiceImplTest {
         UpdateOrderStatusRequest updateRequest = new UpdateOrderStatusRequest("CANCELLED");
 
         when(orderRepository.findById(1L)).thenReturn(Optional.of(existingOrder));
+        when(orderRepository.tryChangeStatus(1L, OrderStatus.PENDING, OrderStatus.CANCELLED)).thenReturn(true);
         when(orderRepository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Order result = orderService.updateOrderStatus(1L, updateRequest);
@@ -294,14 +296,28 @@ class OrderServiceImplTest {
         orderItem.setProduct(product);
         orderItem.setQuantity(3);
         Order existingOrder = new Order();
+        existingOrder.setId(1L);
         existingOrder.setStatus(OrderStatus.PENDING);
         existingOrder.setOrderItems(List.of(orderItem));
 
         when(orderRepository.findById(1L)).thenReturn(Optional.of(existingOrder));
+        when(orderRepository.tryChangeStatus(1L, OrderStatus.PENDING, OrderStatus.CANCELLED)).thenReturn(true);
         when(orderRepository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
 
         assertEquals(OrderStatus.CANCELLED, orderService.cancelOrder(1L).getStatus());
         verify(productRepository).restoreStock(10L, 3L);
+    }
+
+    @Test
+    void cancelOrder_StatusChangedByParallelRequest_ThrowsAndDoesNotRestoreStock() {
+        Order existingOrder = new Order();
+        existingOrder.setId(1L);
+        existingOrder.setStatus(OrderStatus.PENDING);
+        when(orderRepository.findById(1L)).thenReturn(Optional.of(existingOrder));
+        when(orderRepository.tryChangeStatus(1L, OrderStatus.PENDING, OrderStatus.CANCELLED)).thenReturn(false);
+
+        assertThrows(ConflictException.class, () -> orderService.cancelOrder(1L));
+        verify(productRepository, never()).restoreStock(anyLong(), anyLong());
     }
 
     @Test
