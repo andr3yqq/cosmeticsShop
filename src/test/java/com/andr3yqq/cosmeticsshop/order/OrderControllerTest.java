@@ -64,7 +64,7 @@ class OrderControllerTest {
     private User user;
     private User adminUser;
     private Order order;
-    private OrderDTO orderDTO;
+    private OrderResponse orderResponse;
 
     @BeforeEach
     void setUp() {
@@ -85,14 +85,7 @@ class OrderControllerTest {
         order.setPaymentMethod("CREDIT_CARD");
         order.setOrderItems(new ArrayList<>());
 
-        orderDTO = new OrderDTO();
-        orderDTO.setId(10L);
-        orderDTO.setUserId(1L);
-        orderDTO.setOrderNumber("ORD-12345");
-        orderDTO.setStatus("PENDING");
-        orderDTO.setTotalPrice(new BigDecimal("40.0"));
-        orderDTO.setPaymentMethod("CREDIT_CARD");
-        orderDTO.setOrderItems(new ArrayList<>());
+        orderResponse = responseWithStatus("PENDING");
 
         // Default mock authentication for test@example.com
         mockSecurityContext(user);
@@ -118,7 +111,7 @@ class OrderControllerTest {
     @Test
     void createOrder_Success() throws Exception {
         when(orderService.createOrder(eq(1L), any(CreateOrderRequest.class))).thenReturn(order);
-        when(orderMapper.toOrderDTO(any(Order.class))).thenReturn(orderDTO);
+        when(orderMapper.toOrderResponse(any(Order.class))).thenReturn(orderResponse);
 
         mockMvc.perform(post("/api/orders")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -132,7 +125,7 @@ class OrderControllerTest {
     @Test
     void createOrder_ClientSuppliedStatusAndOrderNumber_AreNotPassedToService() throws Exception {
         when(orderService.createOrder(eq(1L), any(CreateOrderRequest.class))).thenReturn(order);
-        when(orderMapper.toOrderDTO(any(Order.class))).thenReturn(orderDTO);
+        when(orderMapper.toOrderResponse(any(Order.class))).thenReturn(orderResponse);
 
         mockMvc.perform(post("/api/orders")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -169,7 +162,7 @@ class OrderControllerTest {
     @Test
     void getMyOrders_Success() throws Exception {
         when(orderService.getOrdersByUserId(eq(1L), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(order)));
-        when(orderMapper.toOrderDTO(any(Order.class))).thenReturn(orderDTO);
+        when(orderMapper.toOrderResponse(any(Order.class))).thenReturn(orderResponse);
 
         mockMvc.perform(get("/api/orders/me"))
                 .andExpect(status().isOk())
@@ -179,7 +172,7 @@ class OrderControllerTest {
     @Test
     void getOrderById_Success_Owner() throws Exception {
         when(orderService.getOrderById(10L)).thenReturn(order);
-        when(orderMapper.toOrderDTO(order)).thenReturn(orderDTO);
+        when(orderMapper.toOrderResponse(order)).thenReturn(orderResponse);
 
         mockMvc.perform(get("/api/orders/10"))
                 .andExpect(status().isOk())
@@ -204,7 +197,7 @@ class OrderControllerTest {
         mockSecurityContext(adminUser);
 
         when(orderService.getOrderById(10L)).thenReturn(order);
-        when(orderMapper.toOrderDTO(order)).thenReturn(orderDTO);
+        when(orderMapper.toOrderResponse(order)).thenReturn(orderResponse);
 
         mockMvc.perform(get("/api/orders/10"))
                 .andExpect(status().isOk())
@@ -216,7 +209,7 @@ class OrderControllerTest {
         mockSecurityContext(adminUser);
 
         when(orderService.getAllOrders(any(Pageable.class))).thenReturn(new PageImpl<>(List.of(order)));
-        when(orderMapper.toOrderDTO(any(Order.class))).thenReturn(orderDTO);
+        when(orderMapper.toOrderResponse(any(Order.class))).thenReturn(orderResponse);
 
         mockMvc.perform(get("/api/orders"))
                 .andExpect(status().isOk())
@@ -234,57 +227,45 @@ class OrderControllerTest {
     void updateOrder_Success_Admin() throws Exception {
         mockSecurityContext(adminUser);
 
-        OrderDTO updateDTO = new OrderDTO();
-        updateDTO.setOrderNumber("ORD-12345");
-        updateDTO.setStatus("SHIPPED");
+        UpdateOrderRequest updateRequest = new UpdateOrderRequest("SHIPPED", null);
 
         when(orderService.getOrderById(10L)).thenReturn(order);
-        when(orderService.updateOrder(any(OrderDTO.class))).thenReturn(order);
+        when(orderService.updateOrder(eq(10L), any(UpdateOrderRequest.class))).thenReturn(order);
         
-        OrderDTO returnedDTO = new OrderDTO();
-        returnedDTO.setId(10L);
-        returnedDTO.setStatus("SHIPPED");
-        when(orderMapper.toOrderDTO(any(Order.class))).thenReturn(returnedDTO);
+        when(orderMapper.toOrderResponse(any(Order.class))).thenReturn(responseWithStatus("SHIPPED"));
 
         mockMvc.perform(put("/api/orders/10")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(updateDTO)))
+                        .content(objectMapper.writeValueAsString(updateRequest)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("SHIPPED"));
     }
 
     @Test
     void updateOrder_Success_UserCancelPending() throws Exception {
-        OrderDTO updateDTO = new OrderDTO();
-        updateDTO.setOrderNumber("ORD-12345");
-        updateDTO.setStatus("CANCELLED");
+        UpdateOrderRequest updateRequest = new UpdateOrderRequest("CANCELLED", null);
 
         when(orderService.getOrderById(10L)).thenReturn(order); // Order status is PENDING
-        when(orderService.updateOrder(any(OrderDTO.class))).thenReturn(order);
+        when(orderService.updateOrder(eq(10L), any(UpdateOrderRequest.class))).thenReturn(order);
         
-        OrderDTO returnedDTO = new OrderDTO();
-        returnedDTO.setId(10L);
-        returnedDTO.setStatus("CANCELLED");
-        when(orderMapper.toOrderDTO(any(Order.class))).thenReturn(returnedDTO);
+        when(orderMapper.toOrderResponse(any(Order.class))).thenReturn(responseWithStatus("CANCELLED"));
 
         mockMvc.perform(put("/api/orders/10")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(updateDTO)))
+                        .content(objectMapper.writeValueAsString(updateRequest)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CANCELLED"));
     }
 
     @Test
     void updateOrder_Forbidden_UserCannotSetPaid() throws Exception {
-        OrderDTO updateDTO = new OrderDTO();
-        updateDTO.setOrderNumber("ORD-12345");
-        updateDTO.setStatus("PAID"); // Standard user cannot pay/ship orders directly
+        UpdateOrderRequest updateRequest = new UpdateOrderRequest("PAID", null); // Standard user cannot pay/ship orders directly
 
         when(orderService.getOrderById(10L)).thenReturn(order);
 
         mockMvc.perform(put("/api/orders/10")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(updateDTO)))
+                        .content(objectMapper.writeValueAsString(updateRequest)))
                 .andExpect(status().isForbidden());
     }
 
@@ -292,17 +273,20 @@ class OrderControllerTest {
     void updateOrder_Conflict_InvalidStatusTransition() throws Exception {
         mockSecurityContext(adminUser);
 
-        OrderDTO updateDTO = new OrderDTO();
-        updateDTO.setOrderNumber("ORD-12345");
-        updateDTO.setStatus("PAID");
+        UpdateOrderRequest updateRequest = new UpdateOrderRequest("PAID", null);
 
         when(orderService.getOrderById(10L)).thenReturn(order);
-        when(orderService.updateOrder(any(OrderDTO.class)))
+        when(orderService.updateOrder(eq(10L), any(UpdateOrderRequest.class)))
                 .thenThrow(new InvalidOrderStatusTransitionException(OrderStatus.CANCELLED, OrderStatus.PAID));
 
         mockMvc.perform(put("/api/orders/10")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(updateDTO)))
+                        .content(objectMapper.writeValueAsString(updateRequest)))
                 .andExpect(status().isConflict());
+    }
+
+    private static OrderResponse responseWithStatus(String status) {
+        return new OrderResponse(10L, 1L, "ORD-12345", status, new BigDecimal("40.0"), "CREDIT_CARD",
+                List.of(), null, null);
     }
 }

@@ -187,15 +187,12 @@ class OrderServiceImplTest {
         existingOrder.setStatus(OrderStatus.PENDING);
         existingOrder.setPaymentMethod("CASH");
 
-        OrderDTO updateDTO = new OrderDTO();
-        updateDTO.setId(1L);
-        updateDTO.setStatus("PAID");
-        updateDTO.setPaymentMethod("CREDIT_CARD");
+        UpdateOrderRequest updateRequest = new UpdateOrderRequest("PAID", "CREDIT_CARD");
 
         when(orderRepository.findById(1L)).thenReturn(Optional.of(existingOrder));
         when(orderRepository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Order result = orderService.updateOrder(updateDTO);
+        Order result = orderService.updateOrder(1L, updateRequest);
 
         assertNotNull(result);
         assertEquals(OrderStatus.PAID, result.getStatus());
@@ -219,14 +216,12 @@ class OrderServiceImplTest {
         existingOrder.setStatus(OrderStatus.PENDING);
         existingOrder.setOrderItems(List.of(orderItem));
 
-        OrderDTO updateDTO = new OrderDTO();
-        updateDTO.setId(1L);
-        updateDTO.setStatus("CANCELLED");
+        UpdateOrderRequest updateRequest = new UpdateOrderRequest("CANCELLED", null);
 
         when(orderRepository.findById(1L)).thenReturn(Optional.of(existingOrder));
         when(orderRepository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Order result = orderService.updateOrder(updateDTO);
+        Order result = orderService.updateOrder(1L, updateRequest);
 
         assertNotNull(result);
         assertEquals(OrderStatus.CANCELLED, result.getStatus());
@@ -240,13 +235,11 @@ class OrderServiceImplTest {
         existingOrder.setId(1L);
         existingOrder.setStatus(OrderStatus.CANCELLED);
 
-        OrderDTO updateDTO = new OrderDTO();
-        updateDTO.setId(1L);
-        updateDTO.setStatus("PAID");
+        UpdateOrderRequest updateRequest = new UpdateOrderRequest("PAID", null);
 
         when(orderRepository.findById(1L)).thenReturn(Optional.of(existingOrder));
 
-        assertThrows(InvalidOrderStatusTransitionException.class, () -> orderService.updateOrder(updateDTO));
+        assertThrows(InvalidOrderStatusTransitionException.class, () -> orderService.updateOrder(1L, updateRequest));
         assertEquals(OrderStatus.CANCELLED, existingOrder.getStatus());
         verify(orderRepository, never()).save(any(Order.class));
     }
@@ -265,13 +258,11 @@ class OrderServiceImplTest {
         existingOrder.setStatus(OrderStatus.DELIVERED);
         existingOrder.setOrderItems(List.of(orderItem));
 
-        OrderDTO updateDTO = new OrderDTO();
-        updateDTO.setId(1L);
-        updateDTO.setStatus("CANCELLED");
+        UpdateOrderRequest updateRequest = new UpdateOrderRequest("CANCELLED", null);
 
         when(orderRepository.findById(1L)).thenReturn(Optional.of(existingOrder));
 
-        assertThrows(InvalidOrderStatusTransitionException.class, () -> orderService.updateOrder(updateDTO));
+        assertThrows(InvalidOrderStatusTransitionException.class, () -> orderService.updateOrder(1L, updateRequest));
         verify(productRepository, never()).restoreStock(anyLong(), anyLong());
         verify(orderRepository, never()).save(any(Order.class));
     }
@@ -282,14 +273,12 @@ class OrderServiceImplTest {
         existingOrder.setId(1L);
         existingOrder.setStatus(OrderStatus.CANCELLED);
 
-        OrderDTO updateDTO = new OrderDTO();
-        updateDTO.setId(1L);
-        updateDTO.setStatus("CANCELLED");
+        UpdateOrderRequest updateRequest = new UpdateOrderRequest("CANCELLED", null);
 
         when(orderRepository.findById(1L)).thenReturn(Optional.of(existingOrder));
         when(orderRepository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Order result = orderService.updateOrder(updateDTO);
+        Order result = orderService.updateOrder(1L, updateRequest);
 
         assertEquals(OrderStatus.CANCELLED, result.getStatus());
         verify(productRepository, never()).restoreStock(anyLong(), anyLong());
@@ -334,38 +323,6 @@ class OrderServiceImplTest {
 
         assertEquals(1, result.getContent().size());
         assertEquals(1L, result.getContent().getFirst().getId());
-    }
-
-    @Test
-    void getFullOrderPrice_Success() {
-        when(productRepository.findById(product.getId())).thenReturn(Optional.of(product));
-
-        OrderItemDTO itemDTO = new OrderItemDTO();
-        itemDTO.setProductId(product.getId());
-        itemDTO.setQuantity(3);
-        itemDTO.setPricePerItem(new BigDecimal("0.01")); // client price must be ignored
-
-        OrderDTO dto = new OrderDTO();
-        dto.setTotalPrice(new BigDecimal("0.01")); // client total must be ignored
-        dto.setOrderItems(List.of(itemDTO));
-
-        BigDecimal result = orderService.getFullOrderPrice(dto);
-
-        assertEquals(new BigDecimal("60.0"), result);
-    }
-
-    @Test
-    void getFullOrderPrice_UnknownProduct_Throws() {
-        when(productRepository.findById(999L)).thenReturn(Optional.empty());
-
-        OrderItemDTO itemDTO = new OrderItemDTO();
-        itemDTO.setProductId(999L);
-        itemDTO.setQuantity(1);
-
-        OrderDTO dto = new OrderDTO();
-        dto.setOrderItems(List.of(itemDTO));
-
-        assertThrows(IllegalArgumentException.class, () -> orderService.getFullOrderPrice(dto));
     }
 
     @Test

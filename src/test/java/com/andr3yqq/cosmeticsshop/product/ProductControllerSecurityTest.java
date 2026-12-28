@@ -51,20 +51,19 @@ class ProductControllerSecurityTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    private ProductDTO productDTO;
+    private CreateProductRequest createRequest;
+    private UpdateProductRequest updateRequest;
+    private ProductResponse response;
     private Product product;
 
     @BeforeEach
     void setUp() {
-        productDTO = new ProductDTO();
-        productDTO.setId(1L);
-        productDTO.setSku("SKU-123");
-        productDTO.setBrand("Loreal");
-        productDTO.setName("Hydrating Cream");
-        productDTO.setPrice(new BigDecimal("25.99"));
-        productDTO.setAvailableStock(100L);
-        productDTO.setCategory("SKINCARE");
-        productDTO.setStatus("IN_STOCK");
+        createRequest = new CreateProductRequest("SKU-123", "Loreal", "Hydrating Cream", null,
+                new BigDecimal("25.99"), 100L, "SKINCARE", "IN_STOCK", null, null);
+        updateRequest = new UpdateProductRequest(1L, "SKU-123", "Loreal", "Hydrating Cream", null,
+                new BigDecimal("25.99"), 100L, "SKINCARE", "IN_STOCK", null, null);
+        response = new ProductResponse(1L, "SKU-123", "Loreal", "Hydrating Cream", null,
+                new BigDecimal("25.99"), new BigDecimal("25.99"), 100L, "SKINCARE", "IN_STOCK", null, null, null, null);
 
         product = new Product(
                 "SKU-123",
@@ -131,7 +130,7 @@ class ProductControllerSecurityTest {
     @Test
     void getProducts_PublicAccess_Success() throws Exception {
         when(productService.getAllProducts(any(Pageable.class))).thenReturn(new PageImpl<>(List.of(product)));
-        when(productMapper.toProductDTO(any(Product.class))).thenReturn(productDTO);
+        when(productMapper.toProductResponse(any(Product.class))).thenReturn(response);
 
         mockMvc.perform(get("/api/products"))
                 .andExpect(status().isOk());
@@ -162,7 +161,7 @@ class ProductControllerSecurityTest {
     void createProduct_Anonymous_ReturnsUnauthorized() throws Exception {
         mockMvc.perform(post("/api/products/create")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(productDTO)))
+                        .content(objectMapper.writeValueAsString(createRequest)))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -171,19 +170,19 @@ class ProductControllerSecurityTest {
         mockMvc.perform(post("/api/products/create")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(productDTO)))
+                        .content(objectMapper.writeValueAsString(createRequest)))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void createProduct_AdminRole_Success() throws Exception {
-        when(productService.createProduct(any(ProductDTO.class))).thenReturn(product);
-        when(productMapper.toProductDTO(any(Product.class))).thenReturn(productDTO);
+        when(productService.createProduct(any(CreateProductRequest.class))).thenReturn(product);
+        when(productMapper.toProductResponse(any(Product.class))).thenReturn(response);
 
         mockMvc.perform(post("/api/products/create")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(productDTO)))
+                        .content(objectMapper.writeValueAsString(createRequest)))
                 .andExpect(status().isOk());
     }
 
@@ -191,7 +190,7 @@ class ProductControllerSecurityTest {
     void updateProduct_Anonymous_ReturnsUnauthorized() throws Exception {
         mockMvc.perform(put("/api/products/update")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(productDTO)))
+                        .content(objectMapper.writeValueAsString(updateRequest)))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -200,19 +199,19 @@ class ProductControllerSecurityTest {
         mockMvc.perform(put("/api/products/update")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(productDTO)))
+                        .content(objectMapper.writeValueAsString(updateRequest)))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void updateProduct_AdminRole_Success() throws Exception {
-        when(productService.updateProduct(any(ProductDTO.class))).thenReturn(product);
-        when(productMapper.toProductDTO(any(Product.class))).thenReturn(productDTO);
+        when(productService.updateProduct(any(UpdateProductRequest.class))).thenReturn(product);
+        when(productMapper.toProductResponse(any(Product.class))).thenReturn(response);
 
         mockMvc.perform(put("/api/products/update")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(productDTO)))
+                        .content(objectMapper.writeValueAsString(updateRequest)))
                 .andExpect(status().isOk());
     }
 }

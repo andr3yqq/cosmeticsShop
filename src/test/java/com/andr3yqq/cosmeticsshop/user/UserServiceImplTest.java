@@ -42,7 +42,7 @@ class UserServiceImplTest {
     @InjectMocks
     private UserServiceImpl userService;
 
-    private UserDTO userDTO;
+    private UpdateUserRequest updateRequest;
     private User user;
     private Address address;
 
@@ -50,13 +50,7 @@ class UserServiceImplTest {
     void setUp() {
         address = new Address(2L, "123 Street", "Apt 1", "City", "State", "12345", "Country", LocalDateTime.now(), LocalDateTime.now());
         
-        userDTO = new UserDTO();
-        userDTO.setId(1L);
-        userDTO.setEmail("test@example.com");
-        userDTO.setFirstName("John");
-        userDTO.setLastName("Doe");
-        userDTO.setPhoneNumber("123456789");
-        userDTO.setActive(true);
+        updateRequest = new UpdateUserRequest(1L, "test@example.com", "John", "Doe", "123456789", true);
 
         user = new User("test@example.com", "John", "Doe");
         user.setId(1L);
@@ -244,7 +238,7 @@ class UserServiceImplTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(userRepository.save(any(User.class))).thenReturn(user);
 
-        User updatedUser = userService.updateUser(userDTO);
+        User updatedUser = userService.updateUser(updateRequest);
 
         assertNotNull(updatedUser);
         assertSame(address, updatedUser.getAddress(), "profile update must not change the address");
@@ -253,13 +247,11 @@ class UserServiceImplTest {
 
     @Test
     void updateUser_NonAdmin_CannotChangeEmailOrActive() {
-        userDTO.setEmail("victim@example.com");
-        userDTO.setActive(false);
-        userDTO.setFirstName("Jane");
+        updateRequest = new UpdateUserRequest(1L, "victim@example.com", "Jane", "Doe", "123456789", false);
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(userRepository.save(any(User.class))).thenReturn(user);
 
-        User updatedUser = userService.updateUser(userDTO);
+        User updatedUser = userService.updateUser(updateRequest);
 
         assertEquals("test@example.com", updatedUser.getEmail());
         assertTrue(updatedUser.isActive());
@@ -277,13 +269,12 @@ class UserServiceImplTest {
         SecurityContextHolder.setContext(securityContext);
 
         try {
-            userDTO.setEmail("changed@example.com");
-            userDTO.setActive(false);
+            updateRequest = new UpdateUserRequest(1L, "changed@example.com", "John", "Doe", "123456789", false);
 
             when(userRepository.findById(1L)).thenReturn(Optional.of(user));
             when(userRepository.save(any(User.class))).thenReturn(user);
 
-            User updatedUser = userService.updateUser(userDTO);
+            User updatedUser = userService.updateUser(updateRequest);
 
             assertNotNull(updatedUser);
             assertEquals("changed@example.com", updatedUser.getEmail());
@@ -298,7 +289,7 @@ class UserServiceImplTest {
     void updateUser_Failure_UserNotFound() {
         when(userRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThrows(NotFoundException.class, () -> userService.updateUser(userDTO));
+        assertThrows(NotFoundException.class, () -> userService.updateUser(updateRequest));
         verify(userRepository, never()).save(any(User.class));
     }
 

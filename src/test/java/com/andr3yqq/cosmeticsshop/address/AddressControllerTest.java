@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.time.LocalDateTime;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -44,13 +45,15 @@ class AddressControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    private AddressDTO addressDTO;
+    private AddressRequest request;
+    private AddressResponse response;
     private Address address;
     private User user;
 
     @BeforeEach
     void setUp() {
-        addressDTO = new AddressDTO(1L, "123 Street", "Apt 1", "City", "State", "12345", "Country", LocalDateTime.now(), LocalDateTime.now());
+        request = new AddressRequest("123 Street", "Apt 1", "City", "State", "12345", "Country");
+        response = new AddressResponse(1L, "123 Street", "Apt 1", "City", "State", "12345", "Country", LocalDateTime.now(), LocalDateTime.now());
         address = new Address(1L, "123 Street", "Apt 1", "City", "State", "12345", "Country", LocalDateTime.now(), LocalDateTime.now());
 
         user = new User("test@example.com", "John", "Doe");
@@ -67,7 +70,7 @@ class AddressControllerTest {
     void getMyAddress_Success() throws Exception {
         user.setAddress(address);
         when(userService.getOrCreateUserFromJwt(any(Jwt.class))).thenReturn(user);
-        when(addressMapper.toAddressDTO(address)).thenReturn(addressDTO);
+        when(addressMapper.toAddressResponse(address)).thenReturn(response);
 
         mockMvc.perform(get("/api/addresses/me")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
@@ -87,38 +90,38 @@ class AddressControllerTest {
     @Test
     void createMyAddress_Success() throws Exception {
         when(userService.getOrCreateUserFromJwt(any(Jwt.class))).thenReturn(user);
-        when(addressService.createAddressForUser(eq(user.getId()), any(AddressDTO.class))).thenReturn(address);
-        when(addressMapper.toAddressDTO(address)).thenReturn(addressDTO);
+        when(addressService.createAddressForUser(eq(user.getId()), any(AddressRequest.class))).thenReturn(address);
+        when(addressMapper.toAddressResponse(address)).thenReturn(response);
 
         mockMvc.perform(post("/api/addresses")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(addressDTO)))
+                        .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated());
     }
 
     @Test
     void createMyAddress_InvalidBody_ReturnsBadRequest() throws Exception {
-        AddressDTO invalidDTO = new AddressDTO(); // blank fields should fail validation
+        AddressRequest invalidRequest = new AddressRequest(null, null, null, null, null, null); // blank fields should fail validation
         when(userService.getOrCreateUserFromJwt(any(Jwt.class))).thenReturn(user);
 
         mockMvc.perform(post("/api/addresses")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(invalidDTO)))
+                        .content(objectMapper.writeValueAsString(invalidRequest)))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
     void updateMyAddress_Success() throws Exception {
         when(userService.getOrCreateUserFromJwt(any(Jwt.class))).thenReturn(user);
-        when(addressService.updateAddressForUser(eq(user.getId()), any(AddressDTO.class))).thenReturn(address);
-        when(addressMapper.toAddressDTO(address)).thenReturn(addressDTO);
+        when(addressService.updateAddressForUser(eq(user.getId()), any(AddressRequest.class))).thenReturn(address);
+        when(addressMapper.toAddressResponse(address)).thenReturn(response);
 
         mockMvc.perform(put("/api/addresses")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(addressDTO)))
+                        .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk());
     }
 
@@ -137,7 +140,7 @@ class AddressControllerTest {
         user.setAddress(address);
         when(userService.getOrCreateUserFromJwt(any(Jwt.class))).thenReturn(user);
         when(addressService.getAddressById(1L)).thenReturn(address);
-        when(addressMapper.toAddressDTO(address)).thenReturn(addressDTO);
+        when(addressMapper.toAddressResponse(address)).thenReturn(response);
 
         mockMvc.perform(get("/api/addresses/1")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
@@ -151,7 +154,7 @@ class AddressControllerTest {
 
         when(userService.getOrCreateUserFromJwt(any(Jwt.class))).thenReturn(adminUser);
         when(addressService.getAddressById(1L)).thenReturn(address);
-        when(addressMapper.toAddressDTO(address)).thenReturn(addressDTO);
+        when(addressMapper.toAddressResponse(address)).thenReturn(response);
 
         mockMvc.perform(get("/api/addresses/1")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))

@@ -20,26 +20,26 @@ public class AddressController {
     private final AddressMapper addressMapper;
 
     @GetMapping("/me")
-    public ResponseEntity<AddressDTO> getMyAddress() {
+    public ResponseEntity<AddressResponse> getMyAddress() {
         User user = currentUserService.get();
         if (user.getAddress() == null) {
             throw new NotFoundException("Address not found.");
         }
-        return ResponseEntity.ok(addressMapper.toAddressDTO(user.getAddress()));
+        return ResponseEntity.ok(addressMapper.toAddressResponse(user.getAddress()));
     }
 
     @PostMapping
-    public ResponseEntity<AddressDTO> createMyAddress(@Valid @RequestBody AddressDTO addressDTO) {
+    public ResponseEntity<AddressResponse> createMyAddress(@Valid @RequestBody AddressRequest request) {
         User user = currentUserService.get();
-        Address savedAddress = addressService.createAddressForUser(user.getId(), addressDTO);
-        return ResponseEntity.status(HttpStatus.CREATED).body(addressMapper.toAddressDTO(savedAddress));
+        Address savedAddress = addressService.createAddressForUser(user.getId(), request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(addressMapper.toAddressResponse(savedAddress));
     }
 
     @PutMapping
-    public ResponseEntity<AddressDTO> updateMyAddress(@Valid @RequestBody AddressDTO addressDTO) {
+    public ResponseEntity<AddressResponse> updateMyAddress(@Valid @RequestBody AddressRequest request) {
         User user = currentUserService.get();
-        Address updatedAddress = addressService.updateAddressForUser(user.getId(), addressDTO);
-        return ResponseEntity.ok(addressMapper.toAddressDTO(updatedAddress));
+        Address updatedAddress = addressService.updateAddressForUser(user.getId(), request);
+        return ResponseEntity.ok(addressMapper.toAddressResponse(updatedAddress));
     }
 
     @DeleteMapping
@@ -50,7 +50,7 @@ public class AddressController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<AddressDTO> getAddressById(@PathVariable Long id) {
+    public ResponseEntity<AddressResponse> getAddressById(@PathVariable Long id) {
         User user = currentUserService.get();
 
         Address address = addressService.getAddressById(id);
@@ -60,6 +60,6 @@ public class AddressController {
             throw new ForbiddenException("Access denied.");
         }
 
-        return ResponseEntity.ok(addressMapper.toAddressDTO(address));
+        return ResponseEntity.ok(addressMapper.toAddressResponse(address));
     }
 }

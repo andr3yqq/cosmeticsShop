@@ -1,16 +1,13 @@
 package com.andr3yqq.cosmeticsshop.image;
 
 import org.mapstruct.Mapper;
-
-import java.util.List;
+import org.mapstruct.Mapping;
 
 @Mapper(componentModel = "spring")
 public interface ImageMapper {
-    ImageDTO toImageDTO(Image image);
+    ImageResponse toImageResponse(Image image);
 
-    Image toImage(ImageDTO imageDTO);
-
-    List<ImageDTO> toImageDTOList(List<Image> images);
-
-    List<Image> toImageList(List<ImageDTO> imageDTOs);
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "product", ignore = true)
+    Image toImage(ImageRequest request);
 }

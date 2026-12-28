@@ -17,6 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -41,19 +42,21 @@ class BrandControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    private BrandDTO brandDTO;
+    private BrandRequest request;
+    private BrandResponse response;
     private Brand brand;
 
     @BeforeEach
     void setUp() {
-        brandDTO = new BrandDTO(1L, "Loreal", "Loreal description", 1L);
+        request = new BrandRequest("Loreal", "Loreal description", 1L);
+        response = new BrandResponse(1L, "Loreal", "Loreal description", 1L);
         brand = new Brand(1L, "Loreal", "Loreal description", null);
     }
 
     @Test
     void getAllBrands_Success() throws Exception {
         when(brandService.getAllBrands()).thenReturn(List.of(brand));
-        when(brandMapper.toBrandDTOList(any())).thenReturn(List.of(brandDTO));
+        when(brandMapper.toBrandResponseList(any())).thenReturn(List.of(response));
 
         mockMvc.perform(get("/api/brands")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
@@ -63,7 +66,7 @@ class BrandControllerTest {
     @Test
     void getBrandById_Success() throws Exception {
         when(brandService.getBrandById(1L)).thenReturn(brand);
-        when(brandMapper.toBrandDTO(brand)).thenReturn(brandDTO);
+        when(brandMapper.toBrandResponse(brand)).thenReturn(response);
 
         mockMvc.perform(get("/api/brands/1")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
@@ -81,13 +84,13 @@ class BrandControllerTest {
 
     @Test
     void createBrand_Admin_Success() throws Exception {
-        when(brandService.createBrand(any(BrandDTO.class))).thenReturn(brand);
-        when(brandMapper.toBrandDTO(brand)).thenReturn(brandDTO);
+        when(brandService.createBrand(any(BrandRequest.class))).thenReturn(brand);
+        when(brandMapper.toBrandResponse(brand)).thenReturn(response);
 
         mockMvc.perform(post("/api/brands")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(brandDTO)))
+                        .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated());
     }
 
@@ -96,19 +99,19 @@ class BrandControllerTest {
         mockMvc.perform(post("/api/brands")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(brandDTO)))
+                        .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void updateBrand_Admin_Success() throws Exception {
-        when(brandService.updateBrand(any(BrandDTO.class))).thenReturn(brand);
-        when(brandMapper.toBrandDTO(brand)).thenReturn(brandDTO);
+        when(brandService.updateBrand(eq(1L), any(BrandRequest.class))).thenReturn(brand);
+        when(brandMapper.toBrandResponse(brand)).thenReturn(response);
 
         mockMvc.perform(put("/api/brands/1")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(brandDTO)))
+                        .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk());
     }
 
@@ -117,7 +120,7 @@ class BrandControllerTest {
         mockMvc.perform(put("/api/brands/1")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(brandDTO)))
+                        .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isForbidden());
     }
 

@@ -56,13 +56,12 @@ class CartServiceConcurrencyTest {
 
     @RepeatedTest(10)
     void parallelCreateCart_createsOneCart() throws Exception {
-        CartDTO request = new CartDTO();
-        request.setUserId(createUser().getId());
+        Long userId = createUser().getId();
 
         CyclicBarrier startTogether = new CyclicBarrier(2);
         ExecutorService pool = Executors.newFixedThreadPool(2);
         try {
-            Callable<Cart> create = () -> { startTogether.await(); return cartService.createCart(request); };
+            Callable<Cart> create = () -> { startTogether.await(); return cartService.createCart(userId); };
             Future<Cart> a = pool.submit(create);
             Future<Cart> b = pool.submit(create);
 
@@ -74,18 +73,13 @@ class CartServiceConcurrencyTest {
     }
 
     @Test
-    void createCart_withItems_persistsItems() {
+    void updateCart_withItems_persistsItems() {
         Product product = productRepository.save(new Product(
                 "SKU-" + UUID.randomUUID(), "Brand", "Lipstick", "desc",
                 new BigDecimal("15.0"), 1L, ProductStatus.IN_STOCK, ProductCategory.values()[0]));
-        CartItemDTO item = new CartItemDTO();
-        item.setProductId(product.getId());
-        item.setQuantity(2);
-        CartDTO request = new CartDTO();
-        request.setUserId(createUser().getId());
-        request.setCartItems(List.of(item));
+        Cart cart = cartService.createCart(createUser().getId());
 
-        cartService.createCart(request);
+        cartService.updateCart(new UpdateCartRequest(cart.getId(), List.of(new AddCartItemRequest(product.getId(), 2))));
 
         assertEquals(1, cartItemRepository.count());
     }

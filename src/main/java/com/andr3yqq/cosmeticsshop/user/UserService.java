@@ -6,7 +6,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 
 public interface UserService {
     User getOrCreateUserFromJwt(Jwt jwt);
-    User updateUser(UserDTO userDTO);
+    User updateUser(UpdateUserRequest request);
     User getUserById(Long id);
     User getUserByEmail(String email);
     Page<User> getAllUsers(Pageable pageable);

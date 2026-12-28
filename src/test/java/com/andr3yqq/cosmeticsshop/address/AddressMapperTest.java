@@ -3,8 +3,6 @@ package com.andr3yqq.cosmeticsshop.address;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 
-import java.time.LocalDateTime;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 class AddressMapperTest {
@@ -12,11 +10,10 @@ class AddressMapperTest {
     private final AddressMapper addressMapper = Mappers.getMapper(AddressMapper.class);
 
     @Test
-    void toAddress_IgnoresClientSuppliedIdAndTimestamps() {
-        AddressDTO dto = new AddressDTO(99L, "123 Street", "Apt 1", "City", "State", "12345", "Country",
-                LocalDateTime.now(), LocalDateTime.now());
+    void toAddress_LeavesIdAndTimestampsUnset() {
+        AddressRequest request = new AddressRequest("123 Street", "Apt 1", "City", "State", "12345", "Country");
 
-        Address address = addressMapper.toAddress(dto);
+        Address address = addressMapper.toAddress(request);
 
         assertNull(address.getId());
         assertNull(address.getCreatedAt());

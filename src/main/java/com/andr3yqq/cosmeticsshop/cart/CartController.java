@@ -21,72 +21,61 @@ public class CartController {
 
     @GetMapping("/me")
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
-    public ResponseEntity<CartDTO> getMyCart() {
+    public ResponseEntity<CartResponse> getMyCart() {
         User user = currentUserService.get();
 
         // Get or create the cart for this user
-        CartDTO initialDTO = new CartDTO();
-        initialDTO.setUserId(user.getId());
-        Cart cart = cartService.createCart(initialDTO);
-        return ResponseEntity.ok(cartMapper.toCartDTO(cart));
+        Cart cart = cartService.createCart(user.getId());
+        return ResponseEntity.ok(cartMapper.toCartResponse(cart));
     }
 
     @PutMapping("/me")
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
-    public ResponseEntity<CartDTO> updateMyCart(@Valid @RequestBody CartDTO cartDTO) {
-        Cart existingCart = cartService.getCartById(cartDTO.getId());
+    public ResponseEntity<CartResponse> updateMyCart(@Valid @RequestBody UpdateCartRequest request) {
+        Cart existingCart = cartService.getCartById(request.id());
 
         // Enforce ownership: Cart must belong to the authenticated user
-        User user = currentUserService.requireOwnerOrAdmin(existingCart.getUser());
-
-        cartDTO.setUserId(user.getId()); // ensure they don't overwrite user ID to someone else
-        Cart updatedCart = cartService.updateCart(cartDTO);
-        return ResponseEntity.ok(cartMapper.toCartDTO(updatedCart));
+        currentUserService.requireOwnerOrAdmin(existingCart.getUser());
+        Cart updatedCart = cartService.updateCart(request);
+        return ResponseEntity.ok(cartMapper.toCartResponse(updatedCart));
     }
 
     @PostMapping("/me/clear")
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
-    public ResponseEntity<CartDTO> clearMyCart(@RequestBody CartDTO cartDTO) {
-        Cart existingCart = cartService.getCartById(cartDTO.getId());
+    public ResponseEntity<CartResponse> clearMyCart(@Valid @RequestBody ClearCartRequest request) {
+        Cart existingCart = cartService.getCartById(request.id());
 
-        User user = currentUserService.requireOwnerOrAdmin(existingCart.getUser());
-
-        cartDTO.setUserId(user.getId());
-        Cart clearedCart = cartService.clearCart(cartDTO);
-        return ResponseEntity.ok(cartMapper.toCartDTO(clearedCart));
+        currentUserService.requireOwnerOrAdmin(existingCart.getUser());
+        Cart clearedCart = cartService.clearCart(request.id());
+        return ResponseEntity.ok(cartMapper.toCartResponse(clearedCart));
     }
 
     @PutMapping("/items")
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
-    public ResponseEntity<CartItemDTO> updateCartItem(@Valid @RequestBody CartItemDTO cartItemDTO) {
-        CartItem existingItem = cartService.getCartItemById(cartItemDTO.getId());
+    public ResponseEntity<CartItemResponse> updateCartItem(@Valid @RequestBody UpdateCartItemRequest request) {
+        CartItem existingItem = cartService.getCartItemById(request.id());
 
         currentUserService.requireOwnerOrAdmin(existingItem.getCart().getUser());
 
-        CartItem updatedItem = cartService.updateCartItem(cartItemDTO);
-        return ResponseEntity.ok(cartMapper.toCartItemDTO(updatedItem));
+        CartItem updatedItem = cartService.updateCartItem(request);
+        return ResponseEntity.ok(cartMapper.toCartItemResponse(updatedItem));
     }
 
     @DeleteMapping("/items/{id}")
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
-    public ResponseEntity<CartItemDTO> deleteCartItem(@PathVariable Long id) {
+    public ResponseEntity<CartItemResponse> deleteCartItem(@PathVariable Long id) {
         CartItem existingItem = cartService.getCartItemById(id);
 
         currentUserService.requireOwnerOrAdmin(existingItem.getCart().getUser());
 
         CartItem deletedItem = cartService.deleteCartItemById(id);
-        return ResponseEntity.ok(cartMapper.toCartItemDTO(deletedItem));
+        return ResponseEntity.ok(cartMapper.toCartItemResponse(deletedItem));
     }
 
     @PostMapping("/price")
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
-    public ResponseEntity<BigDecimal> getFullCartPrice(@RequestBody CartDTO cartDTO) {
-        if (cartDTO.getId() != null) {
-            Cart existingCart = cartService.getCartById(cartDTO.getId());
-            currentUserService.requireOwnerOrAdmin(existingCart.getUser());
-        }
-
-        BigDecimal price = cartService.getFullCartPrice(cartDTO);
+    public ResponseEntity<BigDecimal> getFullCartPrice(@Valid @RequestBody CartPriceRequest request) {
+        BigDecimal price = cartService.getFullCartPrice(request);
         return ResponseEntity.ok(price);
     }
 }

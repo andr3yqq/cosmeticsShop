@@ -3,12 +3,12 @@ package com.andr3yqq.cosmeticsshop.cart;
 import java.math.BigDecimal;
 
 public interface CartService {
-    Cart createCart(CartDTO cartDTO);
-    Cart updateCart(CartDTO cartDTO);
-    Cart clearCart(CartDTO cartDTO);
+    Cart createCart(Long userId);
+    Cart updateCart(UpdateCartRequest request);
+    Cart clearCart(Long id);
     Cart getCartById(Long id);
     CartItem getCartItemById(Long id);
-    CartItem updateCartItem(CartItemDTO cartItemDTO);
+    CartItem updateCartItem(UpdateCartItemRequest request);
     CartItem deleteCartItemById(Long id);
-    BigDecimal getFullCartPrice(CartDTO cartDTO);
+    BigDecimal getFullCartPrice(CartPriceRequest request);
 }

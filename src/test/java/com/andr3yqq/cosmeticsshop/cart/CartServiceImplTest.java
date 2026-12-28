@@ -43,8 +43,7 @@ class CartServiceImplTest {
     private Cart cart;
     private Product product;
     private CartItem cartItem;
-    private CartDTO cartDTO;
-    private CartItemDTO cartItemDTO;
+    private UpdateCartRequest updateRequest;
 
     @BeforeEach
     void setUp() {
@@ -70,27 +69,16 @@ class CartServiceImplTest {
 
         cart.getCartItems().add(cartItem);
 
-        cartItemDTO = new CartItemDTO();
-        cartItemDTO.setId(20L);
-        cartItemDTO.setProductId(10L);
-        cartItemDTO.setQuantity(2);
-
-        cartDTO = new CartDTO();
-        cartDTO.setId(1L);
-        cartDTO.setUserId(1L);
-        cartDTO.setCartItems(List.of(cartItemDTO));
+        updateRequest = new UpdateCartRequest(1L, List.of(new AddCartItemRequest(10L, 2)));
     }
 
     @Test
     void createCart_NewCart_Success() {
-        CartDTO newCartDTO = new CartDTO();
-        newCartDTO.setUserId(1L);
-
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(cartRepository.findByUserId(1L)).thenReturn(Optional.empty(), Optional.of(cart));
         when(cartRepository.insertIfAbsent(1L)).thenReturn(1);
 
-        Cart result = cartService.createCart(newCartDTO);
+        Cart result = cartService.createCart(1L);
 
         assertSame(cart, result);
         assertEquals(user, result.getUser());
@@ -103,7 +91,7 @@ class CartServiceImplTest {
         when(cartRepository.findByUserId(1L)).thenReturn(Optional.empty(), Optional.of(cart));
         when(cartRepository.insertIfAbsent(1L)).thenReturn(0);
 
-        Cart result = cartService.createCart(cartDTO);
+        Cart result = cartService.createCart(1L);
 
         assertSame(cart, result);
         assertEquals(List.of(cartItem), result.getCartItems());
@@ -115,7 +103,7 @@ class CartServiceImplTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(cartRepository.findByUserId(1L)).thenReturn(Optional.of(cart));
 
-        Cart result = cartService.createCart(cartDTO);
+        Cart result = cartService.createCart(1L);
 
         assertNotNull(result);
         assertEquals(cart.getId(), result.getId());
@@ -124,12 +112,9 @@ class CartServiceImplTest {
 
     @Test
     void createCart_UserNotFound_ThrowsException() {
-        CartDTO newCartDTO = new CartDTO();
-        newCartDTO.setUserId(1L);
-
         when(userRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThrows(NotFoundException.class, () -> cartService.createCart(newCartDTO));
+        assertThrows(NotFoundException.class, () -> cartService.createCart(1L));
     }
 
     @Test
@@ -138,7 +123,7 @@ class CartServiceImplTest {
         when(productRepository.findById(10L)).thenReturn(Optional.of(product));
         when(cartRepository.save(any(Cart.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Cart result = cartService.updateCart(cartDTO);
+        Cart result = cartService.updateCart(updateRequest);
 
         assertNotNull(result);
         assertEquals(1, result.getCartItems().size());
@@ -149,7 +134,7 @@ class CartServiceImplTest {
     void updateCart_CartNotFound_ThrowsException() {
         when(cartRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThrows(NotFoundException.class, () -> cartService.updateCart(cartDTO));
+        assertThrows(NotFoundException.class, () -> cartService.updateCart(updateRequest));
     }
 
     @Test
@@ -157,7 +142,7 @@ class CartServiceImplTest {
         when(cartRepository.findById(1L)).thenReturn(Optional.of(cart));
         when(cartRepository.save(any(Cart.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Cart result = cartService.clearCart(cartDTO);
+        Cart result = cartService.clearCart(1L);
 
         assertNotNull(result);
         assertTrue(result.getCartItems().isEmpty());
@@ -196,7 +181,7 @@ class CartServiceImplTest {
         when(cartItemRepository.findById(20L)).thenReturn(Optional.of(cartItem));
         when(cartItemRepository.save(any(CartItem.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        CartItem result = cartService.updateCartItem(cartItemDTO);
+        CartItem result = cartService.updateCartItem(new UpdateCartItemRequest(20L, 2));
 
         assertNotNull(result);
         assertEquals(2, result.getQuantity());
@@ -219,7 +204,7 @@ class CartServiceImplTest {
     void getFullCartPrice_Success() {
         when(productRepository.findById(10L)).thenReturn(Optional.of(product));
 
-        BigDecimal price = cartService.getFullCartPrice(cartDTO);
+        BigDecimal price = cartService.getFullCartPrice(new CartPriceRequest(updateRequest.cartItems()));
 
         assertNotNull(price);
         assertEquals(new BigDecimal("199.98"), price);
@@ -231,7 +216,7 @@ class CartServiceImplTest {
         when(productRepository.findById(10L)).thenReturn(Optional.of(product));
         when(cartRepository.save(any(Cart.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Cart result = cartService.updateCart(cartDTO);
+        Cart result = cartService.updateCart(updateRequest);
 
         assertEquals(new BigDecimal("99.99"), result.getCartItems().getFirst().getMomentPrice());
     }

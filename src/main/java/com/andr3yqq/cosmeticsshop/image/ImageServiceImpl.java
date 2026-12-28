@@ -17,22 +17,22 @@ public class ImageServiceImpl implements ImageService {
     private final ImageMapper imageMapper;
 
     @Override
-    public Image createImage(ImageDTO imageDTO) {
-        Image image = imageMapper.toImage(imageDTO);
+    public Image createImage(ImageRequest request) {
+        Image image = imageMapper.toImage(request);
         return imageRepository.save(image);
     }
 
     @Override
-    public Image updateImage(ImageDTO imageDTO) {
-        if (imageDTO.getId() == null) {
+    public Image updateImage(Long id, ImageRequest request) {
+        if (id == null) {
             throw new IllegalArgumentException("Image ID cannot be null for updates");
         }
-        Image existingImage = imageRepository.findById(imageDTO.getId())
-                .orElseThrow(() -> new NotFoundException("Image not found with id: " + imageDTO.getId()));
+        Image existingImage = imageRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Image not found with id: " + id));
 
-        existingImage.setImageUrl(imageDTO.getImageUrl());
-        existingImage.setName(imageDTO.getName());
-        existingImage.setType(imageDTO.getType());
+        existingImage.setImageUrl(request.imageUrl());
+        existingImage.setName(request.name());
+        existingImage.setType(request.type());
 
         return imageRepository.save(existingImage);
     }

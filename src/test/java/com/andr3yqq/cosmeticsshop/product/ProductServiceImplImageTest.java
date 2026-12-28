@@ -2,7 +2,7 @@ package com.andr3yqq.cosmeticsshop.product;
 
 import com.andr3yqq.cosmeticsshop.brand.Brand;
 import com.andr3yqq.cosmeticsshop.brand.BrandRepository;
-import com.andr3yqq.cosmeticsshop.image.ImageDTO;
+import com.andr3yqq.cosmeticsshop.image.ImageRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -31,27 +31,21 @@ class ProductServiceImplImageTest {
     @InjectMocks
     private ProductServiceImpl productService;
 
-    private ProductDTO productDTO;
+    private CreateProductRequest createRequest;
+    private UpdateProductRequest updateRequest;
     private Product product;
     private Brand brand;
-    private ImageDTO imageDTO;
+    private ImageRequest imageRequest;
 
     @BeforeEach
     void setUp() {
         brand = new Brand(1L, "Loreal", "Loreal desc", null);
-        imageDTO = new ImageDTO(1L, "http://example.com/img.jpg", "img", "jpg");
+        imageRequest = new ImageRequest("http://example.com/img.jpg", "img", "jpg");
 
-        productDTO = new ProductDTO();
-        productDTO.setId(1L);
-        productDTO.setSku("SKU-123");
-        productDTO.setBrand("Loreal");
-        productDTO.setName("Hydrating Cream");
-        productDTO.setPrice(new BigDecimal("25.99"));
-        productDTO.setAvailableStock(100L);
-        productDTO.setCategory("SKINCARE");
-        productDTO.setStatus("IN_STOCK");
-        productDTO.setFeatures(List.of("Organic"));
-        productDTO.setImages(List.of(imageDTO));
+        createRequest = new CreateProductRequest("SKU-123", "Loreal", "Hydrating Cream", null,
+                new BigDecimal("25.99"), 100L, "SKINCARE", "IN_STOCK", List.of(imageRequest), List.of("Organic"));
+        updateRequest = new UpdateProductRequest(1L, "SKU-123", "Loreal", "Hydrating Cream", null,
+                new BigDecimal("25.99"), 100L, "SKINCARE", "IN_STOCK", List.of(imageRequest), List.of("Organic"));
 
         product = new Product(
                 "SKU-123",
@@ -71,7 +65,7 @@ class ProductServiceImplImageTest {
     void createProduct_BrandNotFound_ThrowsException() {
         when(brandRepository.findByName("Loreal")).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () -> productService.createProduct(productDTO));
+        assertThrows(IllegalArgumentException.class, () -> productService.createProduct(createRequest));
         verify(productRepository, never()).save(any());
     }
 
@@ -81,7 +75,7 @@ class ProductServiceImplImageTest {
         when(productRepository.findBySku("SKU-123")).thenReturn(null);
         when(productRepository.save(any(Product.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Product result = productService.createProduct(productDTO);
+        Product result = productService.createProduct(createRequest);
 
         assertNotNull(result);
         assertEquals("Loreal", result.getBrand());
@@ -93,7 +87,7 @@ class ProductServiceImplImageTest {
     void updateProduct_BrandNotFound_ThrowsException() {
         when(brandRepository.findByName("Loreal")).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () -> productService.updateProduct(productDTO));
+        assertThrows(IllegalArgumentException.class, () -> productService.updateProduct(updateRequest));
         verify(productRepository, never()).save(any());
     }
 
@@ -103,7 +97,7 @@ class ProductServiceImplImageTest {
         when(productRepository.findById(1L)).thenReturn(Optional.of(product));
         when(productRepository.save(any(Product.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Product result = productService.updateProduct(productDTO);
+        Product result = productService.updateProduct(updateRequest);
 
         assertNotNull(result);
         assertEquals("Loreal", result.getBrand());

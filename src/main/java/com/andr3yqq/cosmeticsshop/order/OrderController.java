@@ -23,59 +23,58 @@ public class OrderController {
 
     @PostMapping
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
-    public ResponseEntity<OrderDTO> createOrder(@Valid @RequestBody CreateOrderRequest request) {
+    public ResponseEntity<OrderResponse> createOrder(@Valid @RequestBody CreateOrderRequest request) {
         User user = currentUserService.get();
 
         Order order = orderService.createOrder(user.getId(), request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(orderMapper.toOrderDTO(order));
+        return ResponseEntity.status(HttpStatus.CREATED).body(orderMapper.toOrderResponse(order));
     }
 
     @GetMapping("/me")
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
-    public ResponseEntity<Page<OrderDTO>> getMyOrders(Pageable pageable) {
+    public ResponseEntity<Page<OrderResponse>> getMyOrders(Pageable pageable) {
         User user = currentUserService.get();
 
-        Page<OrderDTO> orders = orderService.getOrdersByUserId(user.getId(), pageable)
-                .map(orderMapper::toOrderDTO);
+        Page<OrderResponse> orders = orderService.getOrdersByUserId(user.getId(), pageable)
+                .map(orderMapper::toOrderResponse);
         return ResponseEntity.ok(orders);
     }
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
-    public ResponseEntity<OrderDTO> getOrderById(@PathVariable Long id) {
+    public ResponseEntity<OrderResponse> getOrderById(@PathVariable Long id) {
         Order order = orderService.getOrderById(id);
 
         currentUserService.requireOwnerOrAdmin(order.getUser());
 
-        return ResponseEntity.ok(orderMapper.toOrderDTO(order));
+        return ResponseEntity.ok(orderMapper.toOrderResponse(order));
     }
 
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Page<OrderDTO>> getAllOrders(Pageable pageable) {
+    public ResponseEntity<Page<OrderResponse>> getAllOrders(Pageable pageable) {
         currentUserService.requireAdmin();
 
-        Page<OrderDTO> orders = orderService.getAllOrders(pageable)
-                .map(orderMapper::toOrderDTO);
+        Page<OrderResponse> orders = orderService.getAllOrders(pageable)
+                .map(orderMapper::toOrderResponse);
         return ResponseEntity.ok(orders);
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
-    public ResponseEntity<OrderDTO> updateOrder(@PathVariable Long id, @Valid @RequestBody OrderDTO orderDTO) {
+    public ResponseEntity<OrderResponse> updateOrder(@PathVariable Long id, @Valid @RequestBody UpdateOrderRequest request) {
         Order existingOrder = orderService.getOrderById(id);
 
         currentUserService.requireOwnerOrAdmin(existingOrder.getUser());
 
         // Non-admin can only request to CANCEL their own PENDING order
         if (!currentUserService.isAdmin()) {
-            if (!"CANCELLED".equalsIgnoreCase(orderDTO.getStatus()) || existingOrder.getStatus() != OrderStatus.PENDING) {
+            if (!"CANCELLED".equalsIgnoreCase(request.status()) || existingOrder.getStatus() != OrderStatus.PENDING) {
                 throw new ForbiddenException("You can only cancel your own pending orders.");
             }
         }
 
-        orderDTO.setId(id);
-        Order updatedOrder = orderService.updateOrder(orderDTO);
-        return ResponseEntity.ok(orderMapper.toOrderDTO(updatedOrder));
+        Order updatedOrder = orderService.updateOrder(id, request);
+        return ResponseEntity.ok(orderMapper.toOrderResponse(updatedOrder));
     }
 }

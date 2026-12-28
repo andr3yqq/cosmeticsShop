@@ -24,52 +24,32 @@ public class CartServiceImpl implements CartService {
 
     @Override
     @Transactional
-    public Cart createCart(CartDTO cartDTO) {
-        if (cartDTO == null || cartDTO.getUserId() == null) {
+    public Cart createCart(Long userId) {
+        if (userId == null) {
             throw new IllegalArgumentException("User ID must not be null when creating a cart.");
         }
+        userRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException("User not found with id: " + userId));
 
-        userRepository.findById(cartDTO.getUserId())
-                .orElseThrow(() -> new NotFoundException("User not found with id: " + cartDTO.getUserId()));
-
-        Optional<Cart> existingCart = cartRepository.findByUserId(cartDTO.getUserId());
+        Optional<Cart> existingCart = cartRepository.findByUserId(userId);
         if (existingCart.isPresent()) {
             return existingCart.get();
         }
 
-        boolean created = cartRepository.insertIfAbsent(cartDTO.getUserId()) == 1;
-        Cart cart = cartRepository.findByUserId(cartDTO.getUserId())
-                .orElseThrow(() -> new IllegalStateException("Cart not found for user id: " + cartDTO.getUserId()));
-        if (!created) {
-            return cart;
-        }
-
-        if (cartDTO.getCartItems() != null && !cartDTO.getCartItems().isEmpty()) {
-            for (CartItemDTO itemDTO : cartDTO.getCartItems()) {
-                Product product = productRepository.findById(itemDTO.getProductId())
-                        .orElseThrow(() -> new IllegalArgumentException("Product not found with id: " + itemDTO.getProductId()));
-                CartItem item = new CartItem();
-                item.setCart(cart);
-                item.setProduct(product);
-                item.setQuantity(itemDTO.getQuantity());
-                item.setMomentPrice(product.getPrice());
-                cart.getCartItems().add(item);
-            }
-            return cartRepository.save(cart);
-        }
-
-        return cart;
+        cartRepository.insertIfAbsent(userId);
+        return cartRepository.findByUserId(userId)
+                .orElseThrow(() -> new IllegalStateException("Cart not found for user id: " + userId));
     }
 
     @Override
     @Transactional
-    public Cart updateCart(CartDTO cartDTO) {
-        if (cartDTO == null || cartDTO.getId() == null) {
+    public Cart updateCart(UpdateCartRequest request) {
+        if (request == null || request.id() == null) {
             throw new IllegalArgumentException("Cart ID must not be null when updating a cart.");
         }
 
-        Cart cart = cartRepository.findById(cartDTO.getId())
-                .orElseThrow(() -> new NotFoundException("Cart not found with id: " + cartDTO.getId()));
+        Cart cart = cartRepository.findById(request.id())
+                .orElseThrow(() -> new NotFoundException("Cart not found with id: " + request.id()));
 
         cart.setUpdatedAt(LocalDateTime.now());
 
@@ -79,14 +59,14 @@ public class CartServiceImpl implements CartService {
             cart.getCartItems().clear();
         }
 
-        if (cartDTO.getCartItems() != null) {
-            for (CartItemDTO itemDTO : cartDTO.getCartItems()) {
-                Product product = productRepository.findById(itemDTO.getProductId())
-                        .orElseThrow(() -> new IllegalArgumentException("Product not found with id: " + itemDTO.getProductId()));
+        if (request.cartItems() != null) {
+            for (AddCartItemRequest itemRequest : request.cartItems()) {
+                Product product = productRepository.findById(itemRequest.productId())
+                        .orElseThrow(() -> new IllegalArgumentException("Product not found with id: " + itemRequest.productId()));
                 CartItem item = new CartItem();
                 item.setCart(cart);
                 item.setProduct(product);
-                item.setQuantity(itemDTO.getQuantity());
+                item.setQuantity(itemRequest.quantity());
                 item.setMomentPrice(product.getPrice());
                 cart.getCartItems().add(item);
             }
@@ -97,13 +77,13 @@ public class CartServiceImpl implements CartService {
 
     @Override
     @Transactional
-    public Cart clearCart(CartDTO cartDTO) {
-        if (cartDTO == null || cartDTO.getId() == null) {
+    public Cart clearCart(Long id) {
+        if (id == null) {
             throw new IllegalArgumentException("Cart ID must not be null when clearing a cart.");
         }
 
-        Cart cart = cartRepository.findById(cartDTO.getId())
-                .orElseThrow(() -> new NotFoundException("Cart not found with id: " + cartDTO.getId()));
+        Cart cart = cartRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Cart not found with id: " + id));
 
         if (cart.getCartItems() != null) {
             cart.getCartItems().clear();
@@ -127,15 +107,15 @@ public class CartServiceImpl implements CartService {
 
     @Override
     @Transactional
-    public CartItem updateCartItem(CartItemDTO cartItemDTO) {
-        if (cartItemDTO == null || cartItemDTO.getId() == null) {
+    public CartItem updateCartItem(UpdateCartItemRequest request) {
+        if (request == null || request.id() == null) {
             throw new IllegalArgumentException("Cart item ID must not be null when updating a cart item.");
         }
 
-        CartItem cartItem = cartItemRepository.findById(cartItemDTO.getId())
-                .orElseThrow(() -> new NotFoundException("Cart item not found with id: " + cartItemDTO.getId()));
+        CartItem cartItem = cartItemRepository.findById(request.id())
+                .orElseThrow(() -> new NotFoundException("Cart item not found with id: " + request.id()));
 
-        cartItem.setQuantity(cartItemDTO.getQuantity());
+        cartItem.setQuantity(request.quantity());
         if (cartItem.getProduct() != null) {
             cartItem.setMomentPrice(cartItem.getProduct().getPrice());
         }
@@ -166,16 +146,16 @@ public class CartServiceImpl implements CartService {
     }
 
     @Override
-    public BigDecimal getFullCartPrice(CartDTO cartDTO) {
-        if (cartDTO == null || cartDTO.getCartItems() == null) {
+    public BigDecimal getFullCartPrice(CartPriceRequest request) {
+        if (request == null || request.cartItems() == null) {
             return BigDecimal.ZERO;
         }
 
-        return cartDTO.getCartItems().stream()
+        return request.cartItems().stream()
                 .map(item -> {
-                    Product product = productRepository.findById(item.getProductId())
-                            .orElseThrow(() -> new IllegalArgumentException("Product not found with id: " + item.getProductId()));
-                    return product.getPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
+                    Product product = productRepository.findById(item.productId())
+                            .orElseThrow(() -> new IllegalArgumentException("Product not found with id: " + item.productId()));
+                    return product.getPrice().multiply(BigDecimal.valueOf(item.quantity()));
                 })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }

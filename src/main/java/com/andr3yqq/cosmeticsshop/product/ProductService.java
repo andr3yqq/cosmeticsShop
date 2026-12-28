@@ -4,8 +4,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 public interface ProductService {
-    Product createProduct(ProductDTO productDTO);
-    Product updateProduct(ProductDTO productDTO);
+    Product createProduct(CreateProductRequest request);
+    Product updateProduct(UpdateProductRequest request);
     Page<Product> getAllProducts(Pageable pageable);
     Product getProductById(Long id);
     Product getProductBySku(String sku);

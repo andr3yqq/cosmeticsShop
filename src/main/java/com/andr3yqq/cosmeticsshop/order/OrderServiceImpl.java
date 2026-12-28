@@ -28,7 +28,6 @@ import java.util.UUID;
 public class OrderServiceImpl implements OrderService {
 
     private final OrderRepository orderRepository;
-    private final OrderItemRepository orderItemRepository;
     private final UserRepository userRepository;
     private final CartRepository cartRepository;
     private final ProductRepository productRepository;
@@ -39,7 +38,7 @@ public class OrderServiceImpl implements OrderService {
         if (userId == null) {
             throw new IllegalArgumentException("User ID must not be null when creating an order.");
         }
-        if (request == null || request.getPaymentMethod() == null || request.getPaymentMethod().trim().isEmpty()) {
+        if (request == null || request.paymentMethod() == null || request.paymentMethod().trim().isEmpty()) {
             throw new IllegalArgumentException("Payment method is required.");
         }
 
@@ -55,7 +54,7 @@ public class OrderServiceImpl implements OrderService {
 
         Order order = new Order();
         order.setUser(user);
-        order.setPaymentMethod(request.getPaymentMethod());
+        order.setPaymentMethod(request.paymentMethod());
         order.setStatus(OrderStatus.PENDING);
         order.setOrderNumber(generateOrderNumber());
 
@@ -108,20 +107,20 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
-    public Order updateOrder(OrderDTO orderDTO) {
-        if (orderDTO == null || orderDTO.getId() == null) {
+    public Order updateOrder(Long id, UpdateOrderRequest request) {
+        if (id == null) {
             throw new IllegalArgumentException("Order ID must not be null when updating an order.");
         }
 
-        Order order = orderRepository.findById(orderDTO.getId())
-                .orElseThrow(() -> new NotFoundException("Order not found with id: " + orderDTO.getId()));
+        Order order = orderRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Order not found with id: " + id));
 
-        if (orderDTO.getStatus() != null) {
+        if (request.status() != null) {
             OrderStatus newStatus;
             try {
-                newStatus = OrderStatus.valueOf(orderDTO.getStatus().toUpperCase());
+                newStatus = OrderStatus.valueOf(request.status().toUpperCase());
             } catch (IllegalArgumentException e) {
-                throw new IllegalArgumentException("Invalid order status: " + orderDTO.getStatus());
+                throw new IllegalArgumentException("Invalid order status: " + request.status());
             }
 
             OrderStatus currentStatus = order.getStatus();
@@ -141,8 +140,8 @@ public class OrderServiceImpl implements OrderService {
             }
         }
 
-        if (orderDTO.getPaymentMethod() != null && !orderDTO.getPaymentMethod().trim().isEmpty()) {
-            order.setPaymentMethod(orderDTO.getPaymentMethod());
+        if (request.paymentMethod() != null && !request.paymentMethod().trim().isEmpty()) {
+            order.setPaymentMethod(request.paymentMethod());
         }
 
         return orderRepository.save(order);
@@ -163,26 +162,6 @@ public class OrderServiceImpl implements OrderService {
             throw new IllegalArgumentException("User ID must not be null.");
         }
         return orderRepository.findByUserId(userId, pageable);
-    }
-
-    @Override
-    public BigDecimal getFullOrderPrice(OrderDTO orderDTO) {
-        if (orderDTO == null || orderDTO.getOrderItems() == null) {
-            return BigDecimal.ZERO;
-        }
-        return orderDTO.getOrderItems().stream()
-                .map(item -> {
-                    if (item.getProductId() == null) {
-                        throw new IllegalArgumentException("Product ID must not be null.");
-                    }
-                    if (item.getQuantity() == null || item.getQuantity() <= 0) {
-                        throw new IllegalArgumentException("Quantity must be greater than zero.");
-                    }
-                    Product product = productRepository.findById(item.getProductId())
-                            .orElseThrow(() -> new IllegalArgumentException("Product not found with id: " + item.getProductId()));
-                    return product.getPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
-                })
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     @Override

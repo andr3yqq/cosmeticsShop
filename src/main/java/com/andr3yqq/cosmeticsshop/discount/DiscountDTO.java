@@ -1,8 +1,8 @@
 package com.andr3yqq.cosmeticsshop.discount;
 
-import com.andr3yqq.cosmeticsshop.brand.BrandDTO;
-import com.andr3yqq.cosmeticsshop.product.ProductDTO;
-import com.andr3yqq.cosmeticsshop.user.UserDTO;
+import com.andr3yqq.cosmeticsshop.brand.BrandResponse;
+import com.andr3yqq.cosmeticsshop.product.ProductResponse;
+import com.andr3yqq.cosmeticsshop.user.UserResponse;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
 import lombok.AllArgsConstructor;
@@ -24,8 +24,8 @@ public class DiscountDTO {
     private Double discountPercentage;
     private LocalDateTime startDate;
     private LocalDateTime endDate;
-    private List<ProductDTO> appliedToProducts;
+    private List<ProductResponse> appliedToProducts;
     private List<String> appliedToCategories;
-    private List<UserDTO> appliedToUsers;
-    private List<BrandDTO> appliedToBrands;
+    private List<UserResponse> appliedToUsers;
+    private List<BrandResponse> appliedToBrands;
 }

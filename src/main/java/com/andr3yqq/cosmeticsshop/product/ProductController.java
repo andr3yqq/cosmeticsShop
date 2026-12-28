@@ -19,43 +19,43 @@ public class ProductController {
 
     @PostMapping("/create")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ProductDTO> createProduct(@Valid @RequestBody ProductDTO productDTO) {
-        ProductDTO createdProduct = productMapper.toProductDTO(productService.createProduct(productDTO));
+    public ResponseEntity<ProductResponse> createProduct(@Valid @RequestBody CreateProductRequest request) {
+        ProductResponse createdProduct = productMapper.toProductResponse(productService.createProduct(request));
         return ResponseEntity.ok().body(createdProduct);
     }
 
     @PutMapping("/update")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ProductDTO> updateProduct(@Valid @RequestBody ProductDTO productDTO) {
-        ProductDTO updatedProduct = productMapper.toProductDTO(productService.updateProduct(productDTO));
+    public ResponseEntity<ProductResponse> updateProduct(@Valid @RequestBody UpdateProductRequest request) {
+        ProductResponse updatedProduct = productMapper.toProductResponse(productService.updateProduct(request));
         return ResponseEntity.ok().body(updatedProduct);
     }
 
     @GetMapping
-    public ResponseEntity<Page<ProductDTO>> allProducts(Pageable pageable) {
-        Page<ProductDTO> products = productService.getAllProducts(pageable)
-                .map(productMapper::toProductDTO);
+    public ResponseEntity<Page<ProductResponse>> allProducts(Pageable pageable) {
+        Page<ProductResponse> products = productService.getAllProducts(pageable)
+                .map(productMapper::toProductResponse);
         return ResponseEntity.ok().body(products);
     }
 
     @GetMapping("/brand/{brand}")
-    public ResponseEntity<Page<ProductDTO>> allProductsByBrand(@PathVariable String brand, Pageable pageable) {
-        Page<ProductDTO> products = productService.getProductsByBrand(brand, pageable)
-                .map(productMapper::toProductDTO);
+    public ResponseEntity<Page<ProductResponse>> allProductsByBrand(@PathVariable String brand, Pageable pageable) {
+        Page<ProductResponse> products = productService.getProductsByBrand(brand, pageable)
+                .map(productMapper::toProductResponse);
         return ResponseEntity.ok().body(products);
     }
 
     @GetMapping("/category/{category}")
-    public ResponseEntity<Page<ProductDTO>> allProductsByCategory(@PathVariable String category, Pageable pageable) {
-        Page<ProductDTO> products = productService.getProductsByCategory(category, pageable)
-                .map(productMapper::toProductDTO);
+    public ResponseEntity<Page<ProductResponse>> allProductsByCategory(@PathVariable String category, Pageable pageable) {
+        Page<ProductResponse> products = productService.getProductsByCategory(category, pageable)
+                .map(productMapper::toProductResponse);
         return ResponseEntity.ok().body(products);
     }
 
     @GetMapping("/name/{name}")
-    public ResponseEntity<Page<ProductDTO>> allProductsByName(@PathVariable String name, Pageable pageable) {
-        Page<ProductDTO> products = productService.getProductsByName(name, pageable)
-                .map(productMapper::toProductDTO);
+    public ResponseEntity<Page<ProductResponse>> allProductsByName(@PathVariable String name, Pageable pageable) {
+        Page<ProductResponse> products = productService.getProductsByName(name, pageable)
+                .map(productMapper::toProductResponse);
         return ResponseEntity.ok().body(products);
     }
 }

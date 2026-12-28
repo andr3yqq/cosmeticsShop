@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -43,19 +44,21 @@ class ImageControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    private ImageDTO imageDTO;
+    private ImageRequest request;
+    private ImageResponse response;
     private Image image;
 
     @BeforeEach
     void setUp() {
-        imageDTO = new ImageDTO(1L, "http://example.com/image.jpg", "product-image", "jpg");
+        request = new ImageRequest("http://example.com/image.jpg", "product-image", "jpg");
+        response = new ImageResponse(1L, "http://example.com/image.jpg", "product-image", "jpg");
         image = new Image(1L, "http://example.com/image.jpg", "product-image", "jpg");
     }
 
     @Test
     void getAllImages_Success() throws Exception {
         when(imageService.getAllImages(any(Pageable.class))).thenReturn(new PageImpl<>(List.of(image)));
-        when(imageMapper.toImageDTO(any(Image.class))).thenReturn(imageDTO);
+        when(imageMapper.toImageResponse(any(Image.class))).thenReturn(response);
 
         mockMvc.perform(get("/api/images")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
@@ -65,7 +68,7 @@ class ImageControllerTest {
     @Test
     void getImageById_Success() throws Exception {
         when(imageService.getImageById(1L)).thenReturn(image);
-        when(imageMapper.toImageDTO(image)).thenReturn(imageDTO);
+        when(imageMapper.toImageResponse(image)).thenReturn(response);
 
         mockMvc.perform(get("/api/images/1")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
@@ -83,13 +86,13 @@ class ImageControllerTest {
 
     @Test
     void createImage_Admin_Success() throws Exception {
-        when(imageService.createImage(any(ImageDTO.class))).thenReturn(image);
-        when(imageMapper.toImageDTO(image)).thenReturn(imageDTO);
+        when(imageService.createImage(any(ImageRequest.class))).thenReturn(image);
+        when(imageMapper.toImageResponse(image)).thenReturn(response);
 
         mockMvc.perform(post("/api/images")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(imageDTO)))
+                        .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated());
     }
 
@@ -98,19 +101,19 @@ class ImageControllerTest {
         mockMvc.perform(post("/api/images")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(imageDTO)))
+                        .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void updateImage_Admin_Success() throws Exception {
-        when(imageService.updateImage(any(ImageDTO.class))).thenReturn(image);
-        when(imageMapper.toImageDTO(image)).thenReturn(imageDTO);
+        when(imageService.updateImage(eq(1L), any(ImageRequest.class))).thenReturn(image);
+        when(imageMapper.toImageResponse(image)).thenReturn(response);
 
         mockMvc.perform(put("/api/images/1")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(imageDTO)))
+                        .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk());
     }
 
@@ -119,7 +122,7 @@ class ImageControllerTest {
         mockMvc.perform(put("/api/images/1")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(imageDTO)))
+                        .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isForbidden());
     }
 

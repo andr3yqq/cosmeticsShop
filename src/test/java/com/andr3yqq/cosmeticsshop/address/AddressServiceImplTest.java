@@ -32,13 +32,13 @@ class AddressServiceImplTest {
     @InjectMocks
     private AddressServiceImpl addressService;
 
-    private AddressDTO addressDTO;
+    private AddressRequest request;
     private Address address;
     private User user;
 
     @BeforeEach
     void setUp() {
-        addressDTO = new AddressDTO(1L, "123 Street", "Apt 1", "City", "State", "12345", "Country", LocalDateTime.now(), LocalDateTime.now());
+        request = new AddressRequest("123 Street", "Apt 1", "City", "State", "12345", "Country");
         address = new Address(1L, "123 Street", "Apt 1", "City", "State", "12345", "Country", LocalDateTime.now(), LocalDateTime.now());
         user = new User("test@example.com", "John", "Doe");
         user.setId(2L);
@@ -46,10 +46,10 @@ class AddressServiceImplTest {
 
     @Test
     void createAddress_Success() {
-        when(addressMapper.toAddress(addressDTO)).thenReturn(address);
+        when(addressMapper.toAddress(request)).thenReturn(address);
         when(addressRepository.save(address)).thenReturn(address);
 
-        Address result = addressService.createAddress(addressDTO);
+        Address result = addressService.createAddress(request);
 
         assertNotNull(result);
         assertEquals(address.getStreetLine1(), result.getStreetLine1());
@@ -61,7 +61,7 @@ class AddressServiceImplTest {
         when(addressRepository.findById(1L)).thenReturn(Optional.of(address));
         when(addressRepository.save(any(Address.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Address result = addressService.updateAddress(addressDTO);
+        Address result = addressService.updateAddress(1L, request);
 
         assertNotNull(result);
         assertEquals("123 Street", result.getStreetLine1());
@@ -70,9 +70,7 @@ class AddressServiceImplTest {
 
     @Test
     void updateAddress_NullId_ThrowsException() {
-        addressDTO.setId(null);
-
-        assertThrows(IllegalArgumentException.class, () -> addressService.updateAddress(addressDTO));
+        assertThrows(IllegalArgumentException.class, () -> addressService.updateAddress(null, request));
         verify(addressRepository, never()).save(any());
     }
 
@@ -80,7 +78,7 @@ class AddressServiceImplTest {
     void updateAddress_NotFound_ThrowsException() {
         when(addressRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThrows(NotFoundException.class, () -> addressService.updateAddress(addressDTO));
+        assertThrows(NotFoundException.class, () -> addressService.updateAddress(1L, request));
         verify(addressRepository, never()).save(any());
     }
 
@@ -104,11 +102,11 @@ class AddressServiceImplTest {
     @Test
     void createAddressForUser_Success() {
         when(userRepository.findById(2L)).thenReturn(Optional.of(user));
-        when(addressMapper.toAddress(addressDTO)).thenReturn(address);
+        when(addressMapper.toAddress(request)).thenReturn(address);
         when(addressRepository.save(address)).thenReturn(address);
         when(userRepository.save(user)).thenReturn(user);
 
-        Address result = addressService.createAddressForUser(2L, addressDTO);
+        Address result = addressService.createAddressForUser(2L, request);
 
         assertNotNull(result);
         assertEquals(address, user.getAddress());
@@ -120,7 +118,7 @@ class AddressServiceImplTest {
     void createAddressForUser_UserNotFound_ThrowsException() {
         when(userRepository.findById(2L)).thenReturn(Optional.empty());
 
-        assertThrows(NotFoundException.class, () -> addressService.createAddressForUser(2L, addressDTO));
+        assertThrows(NotFoundException.class, () -> addressService.createAddressForUser(2L, request));
         verify(addressRepository, never()).save(any());
     }
 
@@ -130,7 +128,7 @@ class AddressServiceImplTest {
         when(userRepository.findById(2L)).thenReturn(Optional.of(user));
         when(addressRepository.save(address)).thenReturn(address);
 
-        Address result = addressService.updateAddressForUser(2L, addressDTO);
+        Address result = addressService.updateAddressForUser(2L, request);
 
         assertNotNull(result);
         assertEquals("123 Street", result.getStreetLine1());
@@ -140,11 +138,11 @@ class AddressServiceImplTest {
     @Test
     void updateAddressForUser_NoExistingAddress_CallsCreate() {
         when(userRepository.findById(2L)).thenReturn(Optional.of(user));
-        when(addressMapper.toAddress(addressDTO)).thenReturn(address);
+        when(addressMapper.toAddress(request)).thenReturn(address);
         when(addressRepository.save(address)).thenReturn(address);
         when(userRepository.save(user)).thenReturn(user);
 
-        Address result = addressService.updateAddressForUser(2L, addressDTO);
+        Address result = addressService.updateAddressForUser(2L, request);
 
         assertNotNull(result);
         assertEquals(address, user.getAddress());

@@ -17,25 +17,25 @@ public class AddressServiceImpl implements AddressService {
     private final AddressMapper addressMapper;
 
     @Override
-    public Address createAddress(AddressDTO addressDTO) {
-        Address address = addressMapper.toAddress(addressDTO);
+    public Address createAddress(AddressRequest request) {
+        Address address = addressMapper.toAddress(request);
         return addressRepository.save(address);
     }
 
     @Override
-    public Address updateAddress(AddressDTO addressDTO) {
-        if (addressDTO.getId() == null) {
+    public Address updateAddress(Long id, AddressRequest request) {
+        if (id == null) {
             throw new IllegalArgumentException("Address ID cannot be null for updates");
         }
-        Address existingAddress = addressRepository.findById(addressDTO.getId())
-                .orElseThrow(() -> new NotFoundException("Address not found with id: " + addressDTO.getId()));
+        Address existingAddress = addressRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Address not found with id: " + id));
 
-        existingAddress.setStreetLine1(addressDTO.getStreetLine1());
-        existingAddress.setStreetLine2(addressDTO.getStreetLine2());
-        existingAddress.setCity(addressDTO.getCity());
-        existingAddress.setState(addressDTO.getState());
-        existingAddress.setZipcode(addressDTO.getZipcode());
-        existingAddress.setCountry(addressDTO.getCountry());
+        existingAddress.setStreetLine1(request.streetLine1());
+        existingAddress.setStreetLine2(request.streetLine2());
+        existingAddress.setCity(request.city());
+        existingAddress.setState(request.state());
+        existingAddress.setZipcode(request.zipcode());
+        existingAddress.setCountry(request.country());
 
         return addressRepository.save(existingAddress);
     }
@@ -47,10 +47,10 @@ public class AddressServiceImpl implements AddressService {
     }
 
     @Override
-    public Address createAddressForUser(Long userId, AddressDTO addressDTO) {
+    public Address createAddressForUser(Long userId, AddressRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("User not found with id: " + userId));
-        Address address = addressMapper.toAddress(addressDTO);
+        Address address = addressMapper.toAddress(request);
         Address savedAddress = addressRepository.save(address);
         user.setAddress(savedAddress);
         userRepository.save(user);
@@ -58,21 +58,21 @@ public class AddressServiceImpl implements AddressService {
     }
 
     @Override
-    public Address updateAddressForUser(Long userId, AddressDTO addressDTO) {
+    public Address updateAddressForUser(Long userId, AddressRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("User not found with id: " + userId));
         
         Address address = user.getAddress();
         if (address == null) {
-            return createAddressForUser(userId, addressDTO);
+            return createAddressForUser(userId, request);
         }
 
-        address.setStreetLine1(addressDTO.getStreetLine1());
-        address.setStreetLine2(addressDTO.getStreetLine2());
-        address.setCity(addressDTO.getCity());
-        address.setState(addressDTO.getState());
-        address.setZipcode(addressDTO.getZipcode());
-        address.setCountry(addressDTO.getCountry());
+        address.setStreetLine1(request.streetLine1());
+        address.setStreetLine2(request.streetLine2());
+        address.setCity(request.city());
+        address.setState(request.state());
+        address.setZipcode(request.zipcode());
+        address.setCountry(request.country());
 
         return addressRepository.save(address);
     }

@@ -18,31 +18,30 @@ public class ImageController {
     private final ImageMapper imageMapper;
 
     @GetMapping
-    public ResponseEntity<Page<ImageDTO>> getAllImages(Pageable pageable) {
-        Page<ImageDTO> images = imageService.getAllImages(pageable)
-                .map(imageMapper::toImageDTO);
+    public ResponseEntity<Page<ImageResponse>> getAllImages(Pageable pageable) {
+        Page<ImageResponse> images = imageService.getAllImages(pageable)
+                .map(imageMapper::toImageResponse);
         return ResponseEntity.ok(images);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ImageDTO> getImageById(@PathVariable Long id) {
+    public ResponseEntity<ImageResponse> getImageById(@PathVariable Long id) {
         Image image = imageService.getImageById(id);
-        return ResponseEntity.ok(imageMapper.toImageDTO(image));
+        return ResponseEntity.ok(imageMapper.toImageResponse(image));
     }
 
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ImageDTO> createImage(@Valid @RequestBody ImageDTO imageDTO) {
-        Image savedImage = imageService.createImage(imageDTO);
-        return ResponseEntity.status(HttpStatus.CREATED).body(imageMapper.toImageDTO(savedImage));
+    public ResponseEntity<ImageResponse> createImage(@Valid @RequestBody ImageRequest request) {
+        Image savedImage = imageService.createImage(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(imageMapper.toImageResponse(savedImage));
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ImageDTO> updateImage(@PathVariable Long id, @Valid @RequestBody ImageDTO imageDTO) {
-        imageDTO.setId(id);
-        Image updatedImage = imageService.updateImage(imageDTO);
-        return ResponseEntity.ok(imageMapper.toImageDTO(updatedImage));
+    public ResponseEntity<ImageResponse> updateImage(@PathVariable Long id, @Valid @RequestBody ImageRequest request) {
+        Image updatedImage = imageService.updateImage(id, request);
+        return ResponseEntity.ok(imageMapper.toImageResponse(updatedImage));
     }
 
     @DeleteMapping("/{id}")

@@ -17,72 +17,63 @@ public class UserController {
     private final CurrentUserService currentUserService;
 
     @GetMapping("/me")
-    public ResponseEntity<UserResponseDTO> getMe() {
+    public ResponseEntity<UserResponse> getMe() {
         User user = currentUserService.get();
-        UserResponseDTO userResponseDTO = mapToResponseDTO(user, "User profile retrieved successfully");
-        userResponseDTO.setRole(currentUserService.isAdmin() ? "ROLE_ADMIN" : "ROLE_USER");
-        return ResponseEntity.ok(userResponseDTO);
+        String role = currentUserService.isAdmin() ? "ROLE_ADMIN" : "ROLE_USER";
+        return ResponseEntity.ok(toResponse(user, role));
     }
 
     @PutMapping("/update")
-    public ResponseEntity<UserResponseDTO> updateUser(@Valid @RequestBody UserDTO userDto) {
-        User existingUser = userService.getUserById(userDto.getId());
+    public ResponseEntity<UserResponse> updateUser(@Valid @RequestBody UpdateUserRequest request) {
+        User existingUser = userService.getUserById(request.id());
         currentUserService.requireOwnerOrAdmin(existingUser);
-        User user = userService.updateUser(userDto);
-        UserResponseDTO userResponseDTO = mapToResponseDTO(user, "User updated successfully");
-        return ResponseEntity.ok(userResponseDTO);
+        User user = userService.updateUser(request);
+        return ResponseEntity.ok(toResponse(user, null));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<UserResponseDTO> getUserById(@PathVariable Long id) {
+    public ResponseEntity<UserResponse> getUserById(@PathVariable Long id) {
         User user = userService.getUserById(id);
         currentUserService.requireOwnerOrAdmin(user);
-        UserResponseDTO userResponseDTO = mapToResponseDTO(user, "User retrieved successfully");
-        return ResponseEntity.ok(userResponseDTO);
+        return ResponseEntity.ok(toResponse(user, null));
     }
 
     @GetMapping("/email/{email}")
-    public ResponseEntity<UserResponseDTO> getUserByEmail(@PathVariable String email) {
+    public ResponseEntity<UserResponse> getUserByEmail(@PathVariable String email) {
         if (!currentUserService.isAdmin() && !email.equalsIgnoreCase(currentUserService.get().getEmail())) {
             throw new ForbiddenException("Access denied.");
         }
         User user = userService.getUserByEmail(email);
-        UserResponseDTO userResponseDTO = mapToResponseDTO(user, "User retrieved successfully");
-        return ResponseEntity.ok(userResponseDTO);
+        return ResponseEntity.ok(toResponse(user, null));
     }
 
     @GetMapping
-    public ResponseEntity<Page<UserResponseDTO>> getAllUsers(Pageable pageable) {
+    public ResponseEntity<Page<UserResponse>> getAllUsers(Pageable pageable) {
         currentUserService.requireAdmin();
-        Page<UserResponseDTO> responseDTOs = userService.getAllUsers(pageable)
-                .map(user -> mapToResponseDTO(user, "User retrieved"));
-        return ResponseEntity.ok(responseDTOs);
+        Page<UserResponse> users = userService.getAllUsers(pageable)
+                .map(user -> toResponse(user, null));
+        return ResponseEntity.ok(users);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<UserResponseDTO> deleteUser(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
         User existingUser = userService.getUserById(id);
         currentUserService.requireOwnerOrAdmin(existingUser);
         userService.deleteUser(id);
-        UserResponseDTO responseDTO = new UserResponseDTO();
-        responseDTO.setMessage("User deleted successfully.");
-        return ResponseEntity.ok(responseDTO);
+        return ResponseEntity.noContent().build();
     }
 
-    private UserResponseDTO mapToResponseDTO(User user, String message) {
-        if (user == null) return null;
+    private UserResponse toResponse(User user, String role) {
         Long addressId = user.getAddress() != null ? user.getAddress().getId() : null;
-
-        return new UserResponseDTO(
+        return new UserResponse(
                 user.getId(),
                 user.getEmail(),
                 addressId,
                 user.getFirstName(),
                 user.getLastName(),
                 user.getPhoneNumber(),
-                null,
-                user.isActive(),
-                message
+                role,
+                user.isActive()
         );
     }
 }

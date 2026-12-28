@@ -4,7 +4,7 @@ import com.andr3yqq.cosmeticsshop.brand.BrandRepository;
 import com.andr3yqq.cosmeticsshop.exception.ConflictException;
 import com.andr3yqq.cosmeticsshop.exception.NotFoundException;
 import com.andr3yqq.cosmeticsshop.image.Image;
-import com.andr3yqq.cosmeticsshop.image.ImageDTO;
+import com.andr3yqq.cosmeticsshop.image.ImageRequest;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -23,30 +23,30 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
-    public Product createProduct(ProductDTO productDTO) {
-        if (brandRepository.findByName(productDTO.getBrand()).isEmpty()) {
-            throw new IllegalArgumentException("Brand not found with name: " + productDTO.getBrand());
+    public Product createProduct(CreateProductRequest request) {
+        if (brandRepository.findByName(request.brand()).isEmpty()) {
+            throw new IllegalArgumentException("Brand not found with name: " + request.brand());
         }
-        if (productRepository.findBySku(productDTO.getSku()) != null) {
-            throw new ConflictException("Product with SKU " + productDTO.getSku() + " already exists");
+        if (productRepository.findBySku(request.sku()) != null) {
+            throw new ConflictException("Product with SKU " + request.sku() + " already exists");
         }
         Product product = new Product(
-                productDTO.getSku(),
-                productDTO.getBrand(),
-                productDTO.getName(),
-                productDTO.getDescription(),
-                productDTO.getPrice(),
-                productDTO.getAvailableStock(),
-                parseEnum(ProductStatus.class, productDTO.getStatus(), "product status"),
-                parseEnum(ProductCategory.class, productDTO.getCategory(), "product category")
+                request.sku(),
+                request.brand(),
+                request.name(),
+                request.description(),
+                request.price(),
+                request.availableStock(),
+                parseEnum(ProductStatus.class, request.status(), "product status"),
+                parseEnum(ProductCategory.class, request.category(), "product category")
         );
         
-        product.setFeatures(productDTO.getFeatures());
+        product.setFeatures(request.features());
         
-        if (productDTO.getImages() != null) {
+        if (request.images() != null) {
             List<Image> images = new ArrayList<>();
-            for (ImageDTO imageDTO : productDTO.getImages()) {
-                Image image = new Image(imageDTO.getId(), imageDTO.getImageUrl(), imageDTO.getName(), imageDTO.getType());
+            for (ImageRequest imageRequest : request.images()) {
+                Image image = new Image(null, imageRequest.imageUrl(), imageRequest.name(), imageRequest.type());
                 image.setProduct(product);
                 images.add(image);
             }
@@ -58,20 +58,20 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
-    public Product updateProduct(ProductDTO productDTO) {
-        if (brandRepository.findByName(productDTO.getBrand()).isEmpty()) {
-            throw new IllegalArgumentException("Brand not found with name: " + productDTO.getBrand());
+    public Product updateProduct(UpdateProductRequest request) {
+        if (brandRepository.findByName(request.brand()).isEmpty()) {
+            throw new IllegalArgumentException("Brand not found with name: " + request.brand());
         }
-        Product product = getProductById(productDTO.getId());
-        product.setSku(productDTO.getSku());
-        product.setBrand(productDTO.getBrand());
-        product.setName(productDTO.getName());
-        product.setDescription(productDTO.getDescription());
+        Product product = getProductById(request.id());
+        product.setSku(request.sku());
+        product.setBrand(request.brand());
+        product.setName(request.name());
+        product.setDescription(request.description());
         product.setLastPrice(product.getPrice());
-        product.setPrice(productDTO.getPrice());
-        product.setAvailableStock(productDTO.getAvailableStock());
-        product.setCategory(parseEnum(ProductCategory.class, productDTO.getCategory(), "product category"));
-        product.setStatus(parseEnum(ProductStatus.class, productDTO.getStatus(), "product status"));
+        product.setPrice(request.price());
+        product.setAvailableStock(request.availableStock());
+        product.setCategory(parseEnum(ProductCategory.class, request.category(), "product category"));
+        product.setStatus(parseEnum(ProductStatus.class, request.status(), "product status"));
         
         if (product.getImages() == null) {
             product.setImages(new ArrayList<>());
@@ -79,15 +79,15 @@ public class ProductServiceImpl implements ProductService {
             product.getImages().clear();
         }
 
-        if (productDTO.getImages() != null) {
-            for (ImageDTO imageDTO : productDTO.getImages()) {
-                Image image = new Image(imageDTO.getId(), imageDTO.getImageUrl(), imageDTO.getName(), imageDTO.getType());
+        if (request.images() != null) {
+            for (ImageRequest imageRequest : request.images()) {
+                Image image = new Image(null, imageRequest.imageUrl(), imageRequest.name(), imageRequest.type());
                 image.setProduct(product);
                 product.getImages().add(image);
             }
         }
         
-        product.setFeatures(productDTO.getFeatures());
+        product.setFeatures(request.features());
         return productRepository.save(product);
     }
 

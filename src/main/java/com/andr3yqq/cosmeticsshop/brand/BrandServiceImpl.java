@@ -20,14 +20,14 @@ public class BrandServiceImpl implements BrandService {
     private final BrandMapper brandMapper;
 
     @Override
-    public Brand createBrand(BrandDTO brandDTO) {
-        if (brandRepository.findByName(brandDTO.getName()).isPresent()) {
-            throw new ConflictException("Brand with name " + brandDTO.getName() + " already exists");
+    public Brand createBrand(BrandRequest request) {
+        if (brandRepository.findByName(request.name()).isPresent()) {
+            throw new ConflictException("Brand with name " + request.name() + " already exists");
         }
-        Brand brand = brandMapper.toBrand(brandDTO);
-        if (brandDTO.getImageId() != null) {
-            Image logo = imageRepository.findById(brandDTO.getImageId())
-                    .orElseThrow(() -> new IllegalArgumentException("Image not found with id: " + brandDTO.getImageId()));
+        Brand brand = brandMapper.toBrand(request);
+        if (request.imageId() != null) {
+            Image logo = imageRepository.findById(request.imageId())
+                    .orElseThrow(() -> new IllegalArgumentException("Image not found with id: " + request.imageId()));
             brand.setLogo(logo);
         } else {
             brand.setLogo(null);
@@ -36,24 +36,24 @@ public class BrandServiceImpl implements BrandService {
     }
 
     @Override
-    public Brand updateBrand(BrandDTO brandDTO) {
-        if (brandDTO.getId() == null) {
+    public Brand updateBrand(Long id, BrandRequest request) {
+        if (id == null) {
             throw new IllegalArgumentException("Brand ID cannot be null for updates");
         }
-        Brand existingBrand = brandRepository.findById(brandDTO.getId())
-                .orElseThrow(() -> new NotFoundException("Brand not found with id: " + brandDTO.getId()));
+        Brand existingBrand = brandRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Brand not found with id: " + id));
 
-        if (!existingBrand.getName().equals(brandDTO.getName()) &&
-                brandRepository.findByName(brandDTO.getName()).isPresent()) {
-            throw new ConflictException("Brand with name " + brandDTO.getName() + " already exists");
+        if (!existingBrand.getName().equals(request.name()) &&
+                brandRepository.findByName(request.name()).isPresent()) {
+            throw new ConflictException("Brand with name " + request.name() + " already exists");
         }
 
-        existingBrand.setName(brandDTO.getName());
-        existingBrand.setDescription(brandDTO.getDescription());
+        existingBrand.setName(request.name());
+        existingBrand.setDescription(request.description());
 
-        if (brandDTO.getImageId() != null) {
-            Image logo = imageRepository.findById(brandDTO.getImageId())
-                    .orElseThrow(() -> new IllegalArgumentException("Image not found with id: " + brandDTO.getImageId()));
+        if (request.imageId() != null) {
+            Image logo = imageRepository.findById(request.imageId())
+                    .orElseThrow(() -> new IllegalArgumentException("Image not found with id: " + request.imageId()));
             existingBrand.setLogo(logo);
         } else {
             existingBrand.setLogo(null);

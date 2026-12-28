@@ -8,12 +8,11 @@ import java.util.List;
 @Mapper(componentModel = "spring")
 public interface BrandMapper {
     @Mapping(source = "logo.id", target = "imageId")
-    BrandDTO toBrandDTO(Brand brand);
+    BrandResponse toBrandResponse(Brand brand);
 
-    @Mapping(source = "imageId", target = "logo.id")
-    Brand toBrand(BrandDTO brandDTO);
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "logo", ignore = true)
+    Brand toBrand(BrandRequest request);
 
-    List<BrandDTO> toBrandDTOList(List<Brand> brands);
-
-    List<Brand> toBrandList(List<BrandDTO> brandDTOs);
+    List<BrandResponse> toBrandResponseList(List<Brand> brands);
 }

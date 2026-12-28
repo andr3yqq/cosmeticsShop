@@ -33,25 +33,25 @@ class BrandServiceImplTest {
     @InjectMocks
     private BrandServiceImpl brandService;
 
-    private BrandDTO brandDTO;
+    private BrandRequest request;
     private Brand brand;
     private Image logo;
 
     @BeforeEach
     void setUp() {
         logo = new Image(1L, "http://example.com/logo.jpg", "logo", "jpg");
-        brandDTO = new BrandDTO(1L, "Loreal", "Loreal description", 1L);
+        request = new BrandRequest("Loreal", "Loreal description", 1L);
         brand = new Brand(1L, "Loreal", "Loreal description", logo);
     }
 
     @Test
     void createBrand_Success() {
         when(brandRepository.findByName("Loreal")).thenReturn(Optional.empty());
-        when(brandMapper.toBrand(brandDTO)).thenReturn(brand);
+        when(brandMapper.toBrand(request)).thenReturn(brand);
         when(imageRepository.findById(1L)).thenReturn(Optional.of(logo));
         when(brandRepository.save(brand)).thenReturn(brand);
 
-        Brand result = brandService.createBrand(brandDTO);
+        Brand result = brandService.createBrand(request);
 
         assertNotNull(result);
         assertEquals("Loreal", result.getName());
@@ -63,17 +63,17 @@ class BrandServiceImplTest {
     void createBrand_DuplicateName_ThrowsException() {
         when(brandRepository.findByName("Loreal")).thenReturn(Optional.of(brand));
 
-        assertThrows(ConflictException.class, () -> brandService.createBrand(brandDTO));
+        assertThrows(ConflictException.class, () -> brandService.createBrand(request));
         verify(brandRepository, never()).save(any());
     }
 
     @Test
     void createBrand_ImageNotFound_ThrowsException() {
         when(brandRepository.findByName("Loreal")).thenReturn(Optional.empty());
-        when(brandMapper.toBrand(brandDTO)).thenReturn(brand);
+        when(brandMapper.toBrand(request)).thenReturn(brand);
         when(imageRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () -> brandService.createBrand(brandDTO));
+        assertThrows(IllegalArgumentException.class, () -> brandService.createBrand(request));
         verify(brandRepository, never()).save(any());
     }
 
@@ -83,7 +83,7 @@ class BrandServiceImplTest {
         when(imageRepository.findById(1L)).thenReturn(Optional.of(logo));
         when(brandRepository.save(any(Brand.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Brand result = brandService.updateBrand(brandDTO);
+        Brand result = brandService.updateBrand(1L, request);
 
         assertNotNull(result);
         assertEquals("Loreal", result.getName());
@@ -92,9 +92,7 @@ class BrandServiceImplTest {
 
     @Test
     void updateBrand_NullId_ThrowsException() {
-        brandDTO.setId(null);
-
-        assertThrows(IllegalArgumentException.class, () -> brandService.updateBrand(brandDTO));
+        assertThrows(IllegalArgumentException.class, () -> brandService.updateBrand(null, request));
         verify(brandRepository, never()).save(any());
     }
 
@@ -102,7 +100,7 @@ class BrandServiceImplTest {
     void updateBrand_NotFound_ThrowsException() {
         when(brandRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThrows(NotFoundException.class, () -> brandService.updateBrand(brandDTO));
+        assertThrows(NotFoundException.class, () -> brandService.updateBrand(1L, request));
         verify(brandRepository, never()).save(any());
     }
 

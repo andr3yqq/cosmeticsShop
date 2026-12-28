@@ -1,11 +1,11 @@
 package com.andr3yqq.cosmeticsshop.address;
 
 public interface AddressService {
-    Address createAddress(AddressDTO addressDTO);
-    Address updateAddress(AddressDTO addressDTO);
+    Address createAddress(AddressRequest request);
+    Address updateAddress(Long id, AddressRequest request);
     Address getAddressById(Long id);
 
-    Address createAddressForUser(Long userId, AddressDTO addressDTO);
-    Address updateAddressForUser(Long userId, AddressDTO addressDTO);
+    Address createAddressForUser(Long userId, AddressRequest request);
+    Address updateAddressForUser(Long userId, AddressRequest request);
     void deleteAddressForUser(Long userId);
 }

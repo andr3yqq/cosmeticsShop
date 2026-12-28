@@ -96,11 +96,11 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public User updateUser(UserDTO userDTO) {
-        User user = getUserById(userDTO.getId());
-        user.setFirstName(userDTO.getFirstName());
-        user.setLastName(userDTO.getLastName());
-        user.setPhoneNumber(userDTO.getPhoneNumber());
+    public User updateUser(UpdateUserRequest request) {
+        User user = getUserById(request.id());
+        user.setFirstName(request.firstName());
+        user.setLastName(request.lastName());
+        user.setPhoneNumber(request.phoneNumber());
 
         Authentication authentication =
                 SecurityContextHolder.getContext().getAuthentication();
@@ -108,8 +108,10 @@ public class UserServiceImpl implements UserService {
                 .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
 
         if (isAdmin) {
-            user.setEmail(userDTO.getEmail());
-            user.setActive(userDTO.isActive());
+            user.setEmail(request.email());
+            if (request.active() != null) {
+                user.setActive(request.active());
+            }
         }
 
         return userRepository.save(user);

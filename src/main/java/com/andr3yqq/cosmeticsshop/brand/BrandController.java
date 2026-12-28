@@ -18,30 +18,29 @@ public class BrandController {
     private final BrandMapper brandMapper;
 
     @GetMapping
-    public ResponseEntity<List<BrandDTO>> getAllBrands() {
+    public ResponseEntity<List<BrandResponse>> getAllBrands() {
         List<Brand> brands = brandService.getAllBrands();
-        return ResponseEntity.ok(brandMapper.toBrandDTOList(brands));
+        return ResponseEntity.ok(brandMapper.toBrandResponseList(brands));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<BrandDTO> getBrandById(@PathVariable Long id) {
+    public ResponseEntity<BrandResponse> getBrandById(@PathVariable Long id) {
         Brand brand = brandService.getBrandById(id);
-        return ResponseEntity.ok(brandMapper.toBrandDTO(brand));
+        return ResponseEntity.ok(brandMapper.toBrandResponse(brand));
     }
 
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<BrandDTO> createBrand(@Valid @RequestBody BrandDTO brandDTO) {
-        Brand savedBrand = brandService.createBrand(brandDTO);
-        return ResponseEntity.status(HttpStatus.CREATED).body(brandMapper.toBrandDTO(savedBrand));
+    public ResponseEntity<BrandResponse> createBrand(@Valid @RequestBody BrandRequest request) {
+        Brand savedBrand = brandService.createBrand(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(brandMapper.toBrandResponse(savedBrand));
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<BrandDTO> updateBrand(@PathVariable Long id, @Valid @RequestBody BrandDTO brandDTO) {
-        brandDTO.setId(id);
-        Brand updatedBrand = brandService.updateBrand(brandDTO);
-        return ResponseEntity.ok(brandMapper.toBrandDTO(updatedBrand));
+    public ResponseEntity<BrandResponse> updateBrand(@PathVariable Long id, @Valid @RequestBody BrandRequest request) {
+        Brand updatedBrand = brandService.updateBrand(id, request);
+        return ResponseEntity.ok(brandMapper.toBrandResponse(updatedBrand));
     }
 
     @DeleteMapping("/{id}")

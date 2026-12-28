@@ -5,7 +5,7 @@ import com.andr3yqq.cosmeticsshop.exception.NotFoundException;
 import com.andr3yqq.cosmeticsshop.brand.Brand;
 import com.andr3yqq.cosmeticsshop.brand.BrandRepository;
 import com.andr3yqq.cosmeticsshop.image.Image;
-import com.andr3yqq.cosmeticsshop.image.ImageDTO;
+import com.andr3yqq.cosmeticsshop.image.ImageRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -38,27 +38,19 @@ class ProductServiceImplTest {
     @InjectMocks
     private ProductServiceImpl productService;
 
-    private ProductDTO productDTO;
+    private CreateProductRequest createRequest;
+    private UpdateProductRequest updateRequest;
     private Product product;
-    private ImageDTO imageDTO;
+    private ImageRequest imageRequest;
 
     @BeforeEach
     void setUp() {
-        imageDTO = new ImageDTO(1L, "http://example.com/image.jpg", "main", "jpg");
+        imageRequest = new ImageRequest("http://example.com/image.jpg", "main", "jpg");
         
-        productDTO = new ProductDTO();
-        productDTO.setId(1L);
-        productDTO.setSku("SKU-123");
-        productDTO.setBrand("Loreal");
-        productDTO.setName("Hydrating Cream");
-        productDTO.setDescription("Deep hydrating cream for face");
-        productDTO.setPrice(new BigDecimal("25.99"));
-        productDTO.setLastPrice(new BigDecimal("25.99"));
-        productDTO.setAvailableStock(100L);
-        productDTO.setCategory("SKINCARE");
-        productDTO.setStatus("IN_STOCK");
-        productDTO.setFeatures(List.of("Organic", "Fragrance-free"));
-        productDTO.setImages(List.of(imageDTO));
+        createRequest = new CreateProductRequest("SKU-123", "Loreal", "Hydrating Cream", "Deep hydrating cream for face",
+                new BigDecimal("25.99"), 100L, "SKINCARE", "IN_STOCK", List.of(imageRequest), List.of("Organic", "Fragrance-free"));
+        updateRequest = new UpdateProductRequest(1L, "SKU-123", "Loreal", "Hydrating Cream", "Deep hydrating cream for face",
+                new BigDecimal("25.99"), 100L, "SKINCARE", "IN_STOCK", List.of(imageRequest), List.of("Organic", "Fragrance-free"));
 
         product = new Product(
                 "SKU-123",
@@ -88,7 +80,7 @@ class ProductServiceImplTest {
             return p;
         });
 
-        Product createdProduct = productService.createProduct(productDTO);
+        Product createdProduct = productService.createProduct(createRequest);
 
         assertNotNull(createdProduct);
         assertEquals(1L, createdProduct.getId());
@@ -108,7 +100,7 @@ class ProductServiceImplTest {
         when(brandRepository.findByName("Loreal")).thenReturn(Optional.of(new Brand()));
         when(productRepository.findBySku("SKU-123")).thenReturn(product);
 
-        assertThrows(ConflictException.class, () -> productService.createProduct(productDTO));
+        assertThrows(ConflictException.class, () -> productService.createProduct(createRequest));
         verify(productRepository, times(1)).findBySku("SKU-123");
         verify(productRepository, never()).save(any(Product.class));
     }
@@ -119,10 +111,11 @@ class ProductServiceImplTest {
         when(productRepository.findById(1L)).thenReturn(Optional.of(product));
         when(productRepository.save(any(Product.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        productDTO.setPrice(new BigDecimal("29.99")); // Price change
-        productDTO.setFeatures(List.of("Organic", "Fragrance-free", "Sensitive Skin"));
+        UpdateProductRequest priceChange = new UpdateProductRequest(1L, "SKU-123", "Loreal", "Hydrating Cream",
+                "Deep hydrating cream for face", new BigDecimal("29.99"), 100L, "SKINCARE", "IN_STOCK",
+                List.of(imageRequest), List.of("Organic", "Fragrance-free", "Sensitive Skin"));
 
-        Product updatedProduct = productService.updateProduct(productDTO);
+        Product updatedProduct = productService.updateProduct(priceChange);
 
         assertNotNull(updatedProduct);
         assertEquals(new BigDecimal("29.99"), updatedProduct.getPrice());
@@ -140,7 +133,7 @@ class ProductServiceImplTest {
         when(brandRepository.findByName("Loreal")).thenReturn(Optional.of(new Brand()));
         when(productRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThrows(NotFoundException.class, () -> productService.updateProduct(productDTO));
+        assertThrows(NotFoundException.class, () -> productService.updateProduct(updateRequest));
         verify(productRepository, times(1)).findById(1L);
         verify(productRepository, never()).save(any(Product.class));
     }

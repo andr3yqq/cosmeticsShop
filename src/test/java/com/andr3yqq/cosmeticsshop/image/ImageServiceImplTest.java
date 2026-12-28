@@ -31,21 +31,21 @@ class ImageServiceImplTest {
     @InjectMocks
     private ImageServiceImpl imageService;
 
-    private ImageDTO imageDTO;
+    private ImageRequest request;
     private Image image;
 
     @BeforeEach
     void setUp() {
-        imageDTO = new ImageDTO(1L, "http://example.com/image.jpg", "product-image", "jpg");
+        request = new ImageRequest("http://example.com/image.jpg", "product-image", "jpg");
         image = new Image(1L, "http://example.com/image.jpg", "product-image", "jpg");
     }
 
     @Test
     void createImage_Success() {
-        when(imageMapper.toImage(imageDTO)).thenReturn(image);
+        when(imageMapper.toImage(request)).thenReturn(image);
         when(imageRepository.save(image)).thenReturn(image);
 
-        Image result = imageService.createImage(imageDTO);
+        Image result = imageService.createImage(request);
 
         assertNotNull(result);
         assertEquals("http://example.com/image.jpg", result.getImageUrl());
@@ -57,7 +57,7 @@ class ImageServiceImplTest {
         when(imageRepository.findById(1L)).thenReturn(Optional.of(image));
         when(imageRepository.save(any(Image.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Image result = imageService.updateImage(imageDTO);
+        Image result = imageService.updateImage(1L, request);
 
         assertNotNull(result);
         assertEquals("product-image", result.getName());
@@ -66,9 +66,7 @@ class ImageServiceImplTest {
 
     @Test
     void updateImage_NullId_ThrowsException() {
-        imageDTO.setId(null);
-
-        assertThrows(IllegalArgumentException.class, () -> imageService.updateImage(imageDTO));
+        assertThrows(IllegalArgumentException.class, () -> imageService.updateImage(null, request));
         verify(imageRepository, never()).save(any());
     }
 
@@ -76,7 +74,7 @@ class ImageServiceImplTest {
     void updateImage_NotFound_ThrowsException() {
         when(imageRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThrows(NotFoundException.class, () -> imageService.updateImage(imageDTO));
+        assertThrows(NotFoundException.class, () -> imageService.updateImage(1L, request));
         verify(imageRepository, never()).save(any());
     }
 

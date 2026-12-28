@@ -52,18 +52,12 @@ class UserControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    private UserDTO userDTO;
+    private UpdateUserRequest updateRequest;
     private User user;
 
     @BeforeEach
     void setUp() {
-        userDTO = new UserDTO();
-        userDTO.setId(1L);
-        userDTO.setEmail("test@example.com");
-        userDTO.setFirstName("John");
-        userDTO.setLastName("Doe");
-        userDTO.setPhoneNumber("123456789");
-        userDTO.setActive(true);
+        updateRequest = new UpdateUserRequest(1L, "test@example.com", "John", "Doe", "123456789", true);
 
         user = new User("test@example.com", "John", "Doe");
         user.setId(1L);
@@ -95,28 +89,28 @@ class UserControllerTest {
         mockMvc.perform(get("/api/users/me"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("test@example.com"))
-                .andExpect(jsonPath("$.message").value("User profile retrieved successfully"))
+                .andExpect(jsonPath("$.message").doesNotExist())
                 .andExpect(jsonPath("$.role").value("ROLE_USER"));
     }
 
     @Test
     void updateUser_Success() throws Exception {
-        when(userService.updateUser(any(UserDTO.class))).thenReturn(user);
+        when(userService.updateUser(any(UpdateUserRequest.class))).thenReturn(user);
 
         mockMvc.perform(put("/api/users/update")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(userDTO)))
+                        .content(objectMapper.writeValueAsString(updateRequest)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("User updated successfully"));
+                .andExpect(jsonPath("$.active").value(true));
     }
 
     @Test
     void updateUser_NotFound() throws Exception {
-        when(userService.updateUser(any(UserDTO.class))).thenThrow(new NotFoundException("User not found"));
+        when(userService.updateUser(any(UpdateUserRequest.class))).thenThrow(new NotFoundException("User not found"));
 
         mockMvc.perform(put("/api/users/update")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(userDTO)))
+                        .content(objectMapper.writeValueAsString(updateRequest)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value(containsString("User not found")));
     }
@@ -186,8 +180,7 @@ class UserControllerTest {
         doNothing().when(userService).deleteUser(1L);
 
         mockMvc.perform(delete("/api/users/1"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("User deleted successfully."));
+                .andExpect(status().isNoContent());
     }
 
     @Test
