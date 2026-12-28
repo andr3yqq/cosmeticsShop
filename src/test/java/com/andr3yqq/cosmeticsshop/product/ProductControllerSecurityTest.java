@@ -22,8 +22,10 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -60,7 +62,7 @@ class ProductControllerSecurityTest {
     void setUp() {
         createRequest = new CreateProductRequest("SKU-123", "Loreal", "Hydrating Cream", null,
                 new BigDecimal("25.99"), 100L, "SKINCARE", "IN_STOCK", null, null);
-        updateRequest = new UpdateProductRequest(1L, "SKU-123", "Loreal", "Hydrating Cream", null,
+        updateRequest = new UpdateProductRequest("SKU-123", "Loreal", "Hydrating Cream", null,
                 new BigDecimal("25.99"), 100L, "SKINCARE", "IN_STOCK", null, null);
         response = new ProductResponse(1L, "SKU-123", "Loreal", "Hydrating Cream", null,
                 new BigDecimal("25.99"), new BigDecimal("25.99"), 100L, "SKINCARE", "IN_STOCK", null, null, null, null);
@@ -129,7 +131,7 @@ class ProductControllerSecurityTest {
 
     @Test
     void getProducts_PublicAccess_Success() throws Exception {
-        when(productService.getAllProducts(any(Pageable.class))).thenReturn(new PageImpl<>(List.of(product)));
+        when(productService.searchProducts(any(ProductFilter.class), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(product)));
         when(productMapper.toProductResponse(any(Product.class))).thenReturn(response);
 
         mockMvc.perform(get("/api/products"))
@@ -139,7 +141,7 @@ class ProductControllerSecurityTest {
     @Test
     void corsPreflight_ConfiguredOrigins_Allowed() throws Exception {
         for (String origin : List.of("http://localhost:3000", "https://shop.example.com")) {
-            mockMvc.perform(options("/api/products/create")
+            mockMvc.perform(options("/api/products")
                             .header(HttpHeaders.ORIGIN, origin)
                             .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
                     .andExpect(status().isOk())
@@ -150,7 +152,7 @@ class ProductControllerSecurityTest {
 
     @Test
     void corsPreflight_UnknownOrigin_ReturnsForbidden() throws Exception {
-        mockMvc.perform(options("/api/products/create")
+        mockMvc.perform(options("/api/products")
                         .header(HttpHeaders.ORIGIN, "https://evil.example.com")
                         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
                 .andExpect(status().isForbidden())
@@ -159,7 +161,7 @@ class ProductControllerSecurityTest {
 
     @Test
     void createProduct_Anonymous_ReturnsUnauthorized() throws Exception {
-        mockMvc.perform(post("/api/products/create")
+        mockMvc.perform(post("/api/products")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(createRequest)))
                 .andExpect(status().isUnauthorized());
@@ -167,7 +169,7 @@ class ProductControllerSecurityTest {
 
     @Test
     void createProduct_UserRole_ReturnsForbidden() throws Exception {
-        mockMvc.perform(post("/api/products/create")
+        mockMvc.perform(post("/api/products")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(createRequest)))
@@ -179,16 +181,16 @@ class ProductControllerSecurityTest {
         when(productService.createProduct(any(CreateProductRequest.class))).thenReturn(product);
         when(productMapper.toProductResponse(any(Product.class))).thenReturn(response);
 
-        mockMvc.perform(post("/api/products/create")
+        mockMvc.perform(post("/api/products")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(createRequest)))
-                .andExpect(status().isOk());
+                .andExpect(status().isCreated());
     }
 
     @Test
     void updateProduct_Anonymous_ReturnsUnauthorized() throws Exception {
-        mockMvc.perform(put("/api/products/update")
+        mockMvc.perform(put("/api/products/1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(updateRequest)))
                 .andExpect(status().isUnauthorized());
@@ -196,7 +198,7 @@ class ProductControllerSecurityTest {
 
     @Test
     void updateProduct_UserRole_ReturnsForbidden() throws Exception {
-        mockMvc.perform(put("/api/products/update")
+        mockMvc.perform(put("/api/products/1")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(updateRequest)))
@@ -205,13 +207,34 @@ class ProductControllerSecurityTest {
 
     @Test
     void updateProduct_AdminRole_Success() throws Exception {
-        when(productService.updateProduct(any(UpdateProductRequest.class))).thenReturn(product);
+        when(productService.updateProduct(eq(1L), any(UpdateProductRequest.class))).thenReturn(product);
         when(productMapper.toProductResponse(any(Product.class))).thenReturn(response);
 
-        mockMvc.perform(put("/api/products/update")
+        mockMvc.perform(put("/api/products/1")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(updateRequest)))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void getProductById_PublicAccess_Success() throws Exception {
+        when(productService.getProductById(1L)).thenReturn(product);
+        when(productMapper.toProductResponse(any(Product.class))).thenReturn(response);
+
+        mockMvc.perform(get("/api/products/1"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void deleteProduct_RequiresAdmin() throws Exception {
+        mockMvc.perform(delete("/api/products/1"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/products/1")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/api/products/1")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isNoContent());
     }
 }

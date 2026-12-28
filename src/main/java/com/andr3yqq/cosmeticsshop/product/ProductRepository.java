@@ -1,20 +1,13 @@
 package com.andr3yqq.cosmeticsshop.product;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface ProductRepository extends JpaRepository<Product, Long> {
+public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpecificationExecutor<Product> {
     Product findBySku(String sku);
-
-    Page<Product> findAllByBrand(String brand, Pageable pageable);
-
-    Page<Product> findAllByCategory(ProductCategory category, Pageable pageable);
-
-    Page<Product> findAllByName(String name, Pageable pageable);
 
     /**
      * @return 1 if the stock was reserved, 0 if there was not enough stock

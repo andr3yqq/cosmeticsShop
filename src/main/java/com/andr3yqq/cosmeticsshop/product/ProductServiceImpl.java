@@ -7,9 +7,12 @@ import com.andr3yqq.cosmeticsshop.image.Image;
 import com.andr3yqq.cosmeticsshop.image.ImageRequest;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -58,11 +61,11 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
-    public Product updateProduct(UpdateProductRequest request) {
+    public Product updateProduct(Long id, UpdateProductRequest request) {
         if (brandRepository.findByName(request.brand()).isEmpty()) {
             throw new IllegalArgumentException("Brand not found with name: " + request.brand());
         }
-        Product product = getProductById(request.id());
+        Product product = getProductById(id);
         product.setSku(request.sku());
         product.setBrand(request.brand());
         product.setName(request.name());
@@ -92,8 +95,38 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    public Page<Product> getAllProducts(Pageable pageable) {
-        return productRepository.findAll(pageable);
+    @Transactional
+    public void deleteProduct(Long id) {
+        Product product = getProductById(id);
+        try {
+            productRepository.delete(product);
+            productRepository.flush();
+        } catch (DataIntegrityViolationException e) {
+            throw new ConflictException("Product " + id
+                    + " is used in carts, orders or reviews and cannot be deleted. Set its status to DELISTED instead.");
+        }
+    }
+
+    @Override
+    public Page<Product> searchProducts(ProductFilter filter, Pageable pageable) {
+        List<Specification<Product>> specs = new ArrayList<>();
+        if (StringUtils.hasText(filter.brand())) {
+            specs.add(ProductSpecifications.hasBrand(filter.brand()));
+        }
+        if (StringUtils.hasText(filter.category())) {
+            specs.add(ProductSpecifications.hasCategory(
+                    parseEnum(ProductCategory.class, filter.category(), "product category")));
+        }
+        if (StringUtils.hasText(filter.q())) {
+            specs.add(ProductSpecifications.nameContains(filter.q().trim()));
+        }
+        if (filter.minPrice() != null) {
+            specs.add(ProductSpecifications.priceAtLeast(filter.minPrice()));
+        }
+        if (filter.maxPrice() != null) {
+            specs.add(ProductSpecifications.priceAtMost(filter.maxPrice()));
+        }
+        return productRepository.findAll(Specification.allOf(specs), pageable);
     }
 
     @Override
@@ -109,22 +142,6 @@ public class ProductServiceImpl implements ProductService {
             throw new NotFoundException("Product not found with SKU: " + sku);
         }
         return product;
-    }
-
-    @Override
-    public Page<Product> getProductsByBrand(String brand, Pageable pageable) {
-        return productRepository.findAllByBrand(brand, pageable);
-    }
-
-    @Override
-    public Page<Product> getProductsByCategory(String category, Pageable pageable) {
-        ProductCategory productCategory = parseEnum(ProductCategory.class, category, "product category");
-        return productRepository.findAllByCategory(productCategory, pageable);
-    }
-
-    @Override
-    public Page<Product> getProductsByName(String name, Pageable pageable) {
-        return productRepository.findAllByName(name, pageable);
     }
 
     // Enum.valueOf puts the fully qualified class name in its message, which would reach the client.

@@ -4,6 +4,9 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import java.net.URI;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.data.domain.Page;
@@ -17,45 +20,39 @@ public class ProductController {
     private final ProductService productService;
     private final ProductMapper productMapper;
 
-    @PostMapping("/create")
+    @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ProductResponse> createProduct(@Valid @RequestBody CreateProductRequest request) {
         ProductResponse createdProduct = productMapper.toProductResponse(productService.createProduct(request));
-        return ResponseEntity.ok().body(createdProduct);
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .build(createdProduct.id());
+        return ResponseEntity.created(location).body(createdProduct);
     }
 
-    @PutMapping("/update")
+    @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ProductResponse> updateProduct(@Valid @RequestBody UpdateProductRequest request) {
-        ProductResponse updatedProduct = productMapper.toProductResponse(productService.updateProduct(request));
-        return ResponseEntity.ok().body(updatedProduct);
+    public ResponseEntity<ProductResponse> updateProduct(@PathVariable Long id, @Valid @RequestBody UpdateProductRequest request) {
+        ProductResponse updatedProduct = productMapper.toProductResponse(productService.updateProduct(id, request));
+        return ResponseEntity.ok(updatedProduct);
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> deleteProduct(@PathVariable Long id) {
+        productService.deleteProduct(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<ProductResponse> getProductById(@PathVariable Long id) {
+        return ResponseEntity.ok(productMapper.toProductResponse(productService.getProductById(id)));
     }
 
     @GetMapping
-    public ResponseEntity<Page<ProductResponse>> allProducts(Pageable pageable) {
-        Page<ProductResponse> products = productService.getAllProducts(pageable)
+    public ResponseEntity<Page<ProductResponse>> searchProducts(@ModelAttribute ProductFilter filter, Pageable pageable) {
+        Page<ProductResponse> products = productService.searchProducts(filter, pageable)
                 .map(productMapper::toProductResponse);
-        return ResponseEntity.ok().body(products);
-    }
-
-    @GetMapping("/brand/{brand}")
-    public ResponseEntity<Page<ProductResponse>> allProductsByBrand(@PathVariable String brand, Pageable pageable) {
-        Page<ProductResponse> products = productService.getProductsByBrand(brand, pageable)
-                .map(productMapper::toProductResponse);
-        return ResponseEntity.ok().body(products);
-    }
-
-    @GetMapping("/category/{category}")
-    public ResponseEntity<Page<ProductResponse>> allProductsByCategory(@PathVariable String category, Pageable pageable) {
-        Page<ProductResponse> products = productService.getProductsByCategory(category, pageable)
-                .map(productMapper::toProductResponse);
-        return ResponseEntity.ok().body(products);
-    }
-
-    @GetMapping("/name/{name}")
-    public ResponseEntity<Page<ProductResponse>> allProductsByName(@PathVariable String name, Pageable pageable) {
-        Page<ProductResponse> products = productService.getProductsByName(name, pageable)
-                .map(productMapper::toProductResponse);
-        return ResponseEntity.ok().body(products);
+        return ResponseEntity.ok(products);
     }
 }

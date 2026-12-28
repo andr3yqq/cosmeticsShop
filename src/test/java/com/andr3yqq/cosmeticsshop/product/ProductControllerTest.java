@@ -58,7 +58,7 @@ class ProductControllerTest {
     void setUp() {
         createRequest = new CreateProductRequest("SKU-123", "Loreal", "Hydrating Cream", "Deep hydrating cream",
                 new BigDecimal("25.99"), 100L, "SKINCARE", "IN_STOCK", null, null);
-        updateRequest = new UpdateProductRequest(1L, "SKU-123", "Loreal", "Hydrating Cream", "Deep hydrating cream",
+        updateRequest = new UpdateProductRequest("SKU-123", "Loreal", "Hydrating Cream", "Deep hydrating cream",
                 new BigDecimal("25.99"), 100L, "SKINCARE", "IN_STOCK", null, null);
         response = new ProductResponse(1L, "SKU-123", "Loreal", "Hydrating Cream", "Deep hydrating cream",
                 new BigDecimal("25.99"), new BigDecimal("25.99"), 100L, "SKINCARE", "IN_STOCK", null, null, null, null);
@@ -81,10 +81,11 @@ class ProductControllerTest {
         when(productService.createProduct(any(CreateProductRequest.class))).thenReturn(product);
         when(productMapper.toProductResponse(any(Product.class))).thenReturn(response);
 
-        mockMvc.perform(post("/api/products/create")
+        mockMvc.perform(post("/api/products")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(createRequest)))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
+                .andExpect(header().string("Location", "http://localhost/api/products/1"))
                 .andExpect(jsonPath("$.sku").value("SKU-123"))
                 .andExpect(jsonPath("$.name").value("Hydrating Cream"));
     }
@@ -93,7 +94,7 @@ class ProductControllerTest {
     void createProduct_Failure() throws Exception {
         when(productService.createProduct(any(CreateProductRequest.class))).thenThrow(new ConflictException("rejected"));
 
-        mockMvc.perform(post("/api/products/create")
+        mockMvc.perform(post("/api/products")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(createRequest)))
                 .andExpect(status().isConflict())
@@ -102,10 +103,10 @@ class ProductControllerTest {
 
     @Test
     void updateProduct_Success() throws Exception {
-        when(productService.updateProduct(any(UpdateProductRequest.class))).thenReturn(product);
+        when(productService.updateProduct(eq(1L), any(UpdateProductRequest.class))).thenReturn(product);
         when(productMapper.toProductResponse(any(Product.class))).thenReturn(response);
 
-        mockMvc.perform(put("/api/products/update")
+        mockMvc.perform(put("/api/products/1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(updateRequest)))
                 .andExpect(status().isOk())
@@ -114,9 +115,9 @@ class ProductControllerTest {
 
     @Test
     void updateProduct_Failure() throws Exception {
-        when(productService.updateProduct(any(UpdateProductRequest.class))).thenThrow(new NotFoundException("rejected"));
+        when(productService.updateProduct(eq(1L), any(UpdateProductRequest.class))).thenThrow(new NotFoundException("rejected"));
 
-        mockMvc.perform(put("/api/products/update")
+        mockMvc.perform(put("/api/products/1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(updateRequest)))
                 .andExpect(status().isNotFound())
@@ -125,7 +126,7 @@ class ProductControllerTest {
 
     @Test
     void allProducts_Success() throws Exception {
-        when(productService.getAllProducts(any(Pageable.class))).thenReturn(new PageImpl<>(List.of(product)));
+        when(productService.searchProducts(any(ProductFilter.class), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(product)));
         when(productMapper.toProductResponse(any(Product.class))).thenReturn(response);
 
         mockMvc.perform(get("/api/products"))
@@ -134,48 +135,61 @@ class ProductControllerTest {
     }
 
     @Test
-    void allProductsByBrand_Success() throws Exception {
-        when(productService.getProductsByBrand(eq("Loreal"), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(product)));
+    void searchProducts_BindsAllFilters() throws Exception {
+        ProductFilter filter = new ProductFilter("Loreal", "SKINCARE", "cream", new BigDecimal("10"), new BigDecimal("30.50"));
+        when(productService.searchProducts(eq(filter), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(product)));
         when(productMapper.toProductResponse(any(Product.class))).thenReturn(response);
 
-        mockMvc.perform(get("/api/products/brand/Loreal"))
+        mockMvc.perform(get("/api/products?brand=Loreal&category=SKINCARE&q=cream&minPrice=10&maxPrice=30.50"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].brand").value("Loreal"));
+                .andExpect(jsonPath("$.content[0].sku").value("SKU-123"));
     }
 
     @Test
-    void allProductsByCategory_Success() throws Exception {
-        when(productService.getProductsByCategory(eq("SKINCARE"), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(product)));
-        when(productMapper.toProductResponse(any(Product.class))).thenReturn(response);
-
-        mockMvc.perform(get("/api/products/category/SKINCARE"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].category").value("SKINCARE"));
-    }
-
-    @Test
-    void allProductsByName_Success() throws Exception {
-        when(productService.getProductsByName(eq("Hydrating Cream"), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(product)));
-        when(productMapper.toProductResponse(any(Product.class))).thenReturn(response);
-
-        mockMvc.perform(get("/api/products/name/Hydrating Cream"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].name").value("Hydrating Cream"));
-    }
-
-    @Test
-    void allProductsByCategory_UnknownCategory_ReturnsBadRequest() throws Exception {
-        when(productService.getProductsByCategory(eq("foo"), any(Pageable.class)))
+    void searchProducts_UnknownCategory_ReturnsBadRequest() throws Exception {
+        when(productService.searchProducts(any(ProductFilter.class), any(Pageable.class)))
                 .thenThrow(new IllegalArgumentException("Invalid product category: foo"));
 
-        mockMvc.perform(get("/api/products/category/foo"))
+        mockMvc.perform(get("/api/products?category=foo"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("Invalid product category: foo"));
     }
 
     @Test
+    void searchProducts_NonNumericPrice_ReturnsBadRequest() throws Exception {
+        mockMvc.perform(get("/api/products?minPrice=abc"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void getProductById_Success() throws Exception {
+        when(productService.getProductById(1L)).thenReturn(product);
+        when(productMapper.toProductResponse(product)).thenReturn(response);
+
+        mockMvc.perform(get("/api/products/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1L));
+    }
+
+    @Test
+    void getProductById_NotFound() throws Exception {
+        when(productService.getProductById(1L)).thenThrow(new NotFoundException("missing"));
+
+        mockMvc.perform(get("/api/products/1"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void deleteProduct_Success() throws Exception {
+        mockMvc.perform(delete("/api/products/1"))
+                .andExpect(status().isNoContent());
+
+        verify(productService).deleteProduct(1L);
+    }
+
+    @Test
     void createProduct_InvalidNestedImage_ReturnsBadRequest() throws Exception {
-        mockMvc.perform(post("/api/products/create")
+        mockMvc.perform(post("/api/products")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"sku":"SKU-123","brand":"Loreal","name":"Cream","price":1.00,"availableStock":1,

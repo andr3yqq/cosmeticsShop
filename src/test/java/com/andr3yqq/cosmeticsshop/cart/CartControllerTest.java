@@ -1,5 +1,6 @@
 package com.andr3yqq.cosmeticsshop.cart;
 
+import com.andr3yqq.cosmeticsshop.exception.NotFoundException;
 import com.andr3yqq.cosmeticsshop.user.CurrentUserService;
 import com.andr3yqq.cosmeticsshop.user.User;
 import com.andr3yqq.cosmeticsshop.user.UserService;
@@ -61,11 +62,7 @@ class CartControllerTest {
 
     private User user;
     private Cart cart;
-    private CartItem cartItem;
-    private UpdateCartRequest updateCartRequest;
-    private UpdateCartItemRequest updateItemRequest;
     private CartResponse cartResponse;
-    private CartItemResponse cartItemResponse;
 
     @BeforeEach
     void setUp() {
@@ -78,19 +75,7 @@ class CartControllerTest {
         cart.setUser(user);
         cart.setCartItems(new ArrayList<>());
 
-        cartItem = new CartItem();
-        cartItem.setId(20L);
-        cartItem.setCart(cart);
-        cartItem.setQuantity(2);
-        cartItem.setMomentPrice(new BigDecimal("10.0"));
-
-        cart.getCartItems().add(cartItem);
-
-        updateCartRequest = new UpdateCartRequest(10L, List.of(new AddCartItemRequest(5L, 2)));
-        updateItemRequest = new UpdateCartItemRequest(20L, 2);
-
-        cartItemResponse = new CartItemResponse(20L, 5L, 2);
-        cartResponse = new CartResponse(10L, 1L, null, List.of(cartItemResponse));
+        cartResponse = new CartResponse(10L, 1L, null, List.of(new CartItemResponse(20L, 5L, 2)), new BigDecimal("20.0"));
 
         // Mock security context for test@example.com
         Authentication authentication = mock(Authentication.class);
@@ -116,93 +101,80 @@ class CartControllerTest {
         mockMvc.perform(get("/api/carts/me"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(10L))
-                .andExpect(jsonPath("$.userId").value(1L));
+                .andExpect(jsonPath("$.userId").value(1L))
+                .andExpect(jsonPath("$.totalPrice").value(20.0));
     }
 
     @Test
-    void updateMyCart_Success() throws Exception {
-        when(cartService.getCartById(10L)).thenReturn(cart);
-        when(cartService.updateCart(any(UpdateCartRequest.class))).thenReturn(cart);
-        when(cartMapper.toCartResponse(any(Cart.class))).thenReturn(cartResponse);
+    void clearMyCart_Success() throws Exception {
+        mockMvc.perform(delete("/api/carts/me"))
+                .andExpect(status().isNoContent());
 
-        mockMvc.perform(put("/api/carts/me")
+        verify(cartService).clearCart(1L);
+    }
+
+    @Test
+    void addItem_Success() throws Exception {
+        AddCartItemRequest request = new AddCartItemRequest(5L, 2);
+        when(cartService.addItem(1L, request)).thenReturn(cart);
+        when(cartMapper.toCartResponse(cart)).thenReturn(cartResponse);
+
+        mockMvc.perform(post("/api/carts/me/items")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(updateCartRequest)))
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cartItems[0].productId").value(5L))
+                .andExpect(jsonPath("$.totalPrice").value(20.0));
+    }
+
+    @Test
+    void addItem_NegativeQuantity_ReturnsBadRequest() throws Exception {
+        mockMvc.perform(post("/api/carts/me/items")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"productId":5,"quantity":-1}
+                                """))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(cartService);
+    }
+
+    @Test
+    void updateItem_Success() throws Exception {
+        UpdateCartItemRequest request = new UpdateCartItemRequest(3);
+        when(cartService.updateItem(1L, 20L, request)).thenReturn(cart);
+        when(cartMapper.toCartResponse(cart)).thenReturn(cartResponse);
+
+        mockMvc.perform(patch("/api/carts/me/items/20")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(10L));
     }
 
     @Test
-    void updateMyCart_Forbidden_NotOwner() throws Exception {
-        User anotherUser = new User();
-        anotherUser.setId(99L);
-
-        Cart foreignCart = new Cart();
-        foreignCart.setId(10L);
-        foreignCart.setUser(anotherUser);
-
-        when(cartService.getCartById(10L)).thenReturn(foreignCart);
-
-        mockMvc.perform(put("/api/carts/me")
+    void updateItem_ZeroQuantity_ReturnsBadRequest() throws Exception {
+        mockMvc.perform(patch("/api/carts/me/items/20")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(updateCartRequest)))
-                .andExpect(status().isForbidden());
-    }
-
-    @Test
-    void clearMyCart_Success() throws Exception {
-        when(cartService.getCartById(10L)).thenReturn(cart);
-        when(cartService.clearCart(10L)).thenReturn(cart);
-        when(cartMapper.toCartResponse(any(Cart.class))).thenReturn(cartResponse);
-
-        mockMvc.perform(post("/api/carts/me/clear")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new ClearCartRequest(10L))))
-                .andExpect(status().isOk());
-    }
-
-    @Test
-    void updateCartItem_Success() throws Exception {
-        when(cartService.getCartItemById(20L)).thenReturn(cartItem);
-        when(cartService.updateCartItem(any(UpdateCartItemRequest.class))).thenReturn(cartItem);
-        when(cartMapper.toCartItemResponse(any(CartItem.class))).thenReturn(cartItemResponse);
-
-        mockMvc.perform(put("/api/carts/items")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(updateItemRequest)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(20L));
-    }
-
-    @Test
-    void deleteCartItem_Success() throws Exception {
-        when(cartService.getCartItemById(20L)).thenReturn(cartItem);
-        when(cartService.deleteCartItemById(20L)).thenReturn(cartItem);
-        when(cartMapper.toCartItemResponse(any(CartItem.class))).thenReturn(cartItemResponse);
-
-        mockMvc.perform(delete("/api/carts/items/20"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(20L));
-    }
-
-    @Test
-    void getFullCartPrice_Success() throws Exception {
-        when(cartService.getFullCartPrice(any(CartPriceRequest.class))).thenReturn(new BigDecimal("20.0"));
-
-        mockMvc.perform(post("/api/carts/price")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new CartPriceRequest(updateCartRequest.cartItems()))))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$").value(20.0));
-    }
-
-    @Test
-    void updateMyCart_NegativeItemQuantity_ReturnsBadRequest() throws Exception {
-        mockMvc.perform(put("/api/carts/me")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"id":10,"cartItems":[{"productId":5,"quantity":-1}]}
-                                """))
+                        .content("{\"quantity\":0}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void removeItem_Success() throws Exception {
+        when(cartService.removeItem(1L, 20L)).thenReturn(cart);
+        when(cartMapper.toCartResponse(cart)).thenReturn(cartResponse);
+
+        mockMvc.perform(delete("/api/carts/me/items/20"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(10L));
+    }
+
+    @Test
+    void removeItem_NotInOwnCart_ReturnsNotFound() throws Exception {
+        when(cartService.removeItem(1L, 99L)).thenThrow(new NotFoundException("Cart item not found with id: 99"));
+
+        mockMvc.perform(delete("/api/carts/me/items/99"))
+                .andExpect(status().isNotFound());
     }
 }

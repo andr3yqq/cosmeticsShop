@@ -12,10 +12,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -49,7 +46,7 @@ class ProductServiceImplTest {
         
         createRequest = new CreateProductRequest("SKU-123", "Loreal", "Hydrating Cream", "Deep hydrating cream for face",
                 new BigDecimal("25.99"), 100L, "SKINCARE", "IN_STOCK", List.of(imageRequest), List.of("Organic", "Fragrance-free"));
-        updateRequest = new UpdateProductRequest(1L, "SKU-123", "Loreal", "Hydrating Cream", "Deep hydrating cream for face",
+        updateRequest = new UpdateProductRequest("SKU-123", "Loreal", "Hydrating Cream", "Deep hydrating cream for face",
                 new BigDecimal("25.99"), 100L, "SKINCARE", "IN_STOCK", List.of(imageRequest), List.of("Organic", "Fragrance-free"));
 
         product = new Product(
@@ -111,11 +108,11 @@ class ProductServiceImplTest {
         when(productRepository.findById(1L)).thenReturn(Optional.of(product));
         when(productRepository.save(any(Product.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        UpdateProductRequest priceChange = new UpdateProductRequest(1L, "SKU-123", "Loreal", "Hydrating Cream",
+        UpdateProductRequest priceChange = new UpdateProductRequest("SKU-123", "Loreal", "Hydrating Cream",
                 "Deep hydrating cream for face", new BigDecimal("29.99"), 100L, "SKINCARE", "IN_STOCK",
                 List.of(imageRequest), List.of("Organic", "Fragrance-free", "Sensitive Skin"));
 
-        Product updatedProduct = productService.updateProduct(priceChange);
+        Product updatedProduct = productService.updateProduct(1L, priceChange);
 
         assertNotNull(updatedProduct);
         assertEquals(new BigDecimal("29.99"), updatedProduct.getPrice());
@@ -133,21 +130,17 @@ class ProductServiceImplTest {
         when(brandRepository.findByName("Loreal")).thenReturn(Optional.of(new Brand()));
         when(productRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThrows(NotFoundException.class, () -> productService.updateProduct(updateRequest));
+        assertThrows(NotFoundException.class, () -> productService.updateProduct(1L, updateRequest));
         verify(productRepository, times(1)).findById(1L);
         verify(productRepository, never()).save(any(Product.class));
     }
 
     @Test
-    void getAllProducts_Success() {
-        Pageable pageable = PageRequest.of(0, 10);
-        when(productRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(product)));
+    void deleteProduct_NotFound() {
+        when(productRepository.findById(1L)).thenReturn(Optional.empty());
 
-        Page<Product> products = productService.getAllProducts(pageable);
-
-        assertEquals(1, products.getContent().size());
-        assertEquals("SKU-123", products.getContent().getFirst().getSku());
-        verify(productRepository, times(1)).findAll(pageable);
+        assertThrows(NotFoundException.class, () -> productService.deleteProduct(1L));
+        verify(productRepository, never()).delete(any(Product.class));
     }
 
     @Test
@@ -181,45 +174,11 @@ class ProductServiceImplTest {
     }
 
     @Test
-    void getProductsByBrand_Success() {
-        Pageable pageable = PageRequest.of(0, 10);
-        when(productRepository.findAllByBrand("Loreal", pageable)).thenReturn(new PageImpl<>(List.of(product)));
+    void searchProducts_UnknownCategory_ThrowsException() {
+        ProductFilter filter = new ProductFilter(null, "foo", null, null, null);
 
-        Page<Product> products = productService.getProductsByBrand("Loreal", pageable);
-
-        assertEquals(1, products.getContent().size());
-        assertEquals("Loreal", products.getContent().getFirst().getBrand());
-        verify(productRepository, times(1)).findAllByBrand("Loreal", pageable);
-    }
-
-    @Test
-    void getProductsByCategory_Success() {
-        Pageable pageable = PageRequest.of(0, 10);
-        when(productRepository.findAllByCategory(ProductCategory.SKINCARE, pageable)).thenReturn(new PageImpl<>(List.of(product)));
-
-        Page<Product> products = productService.getProductsByCategory("SKINCARE", pageable);
-
-        assertEquals(1, products.getContent().size());
-        assertEquals(ProductCategory.SKINCARE, products.getContent().getFirst().getCategory());
-        verify(productRepository, times(1)).findAllByCategory(ProductCategory.SKINCARE, pageable);
-    }
-
-    @Test
-    void getProductsByName_Success() {
-        Pageable pageable = PageRequest.of(0, 10);
-        when(productRepository.findAllByName("Hydrating Cream", pageable)).thenReturn(new PageImpl<>(List.of(product)));
-
-        Page<Product> products = productService.getProductsByName("Hydrating Cream", pageable);
-
-        assertEquals(1, products.getContent().size());
-        assertEquals("Hydrating Cream", products.getContent().getFirst().getName());
-        verify(productRepository, times(1)).findAllByName("Hydrating Cream", pageable);
-    }
-
-    @Test
-    void getProductsByCategory_UnknownCategory_ThrowsException() {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                () -> productService.getProductsByCategory("foo", PageRequest.of(0, 10)));
+                () -> productService.searchProducts(filter, PageRequest.of(0, 10)));
 
         assertEquals("Invalid product category: foo", e.getMessage());
     }

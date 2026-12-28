@@ -11,8 +11,6 @@ import java.math.BigDecimal;
 import java.util.List;
 
 public record UpdateProductRequest(
-        @NotNull(message = "Product ID cannot be null")
-        Long id,
         @NotBlank(message = "SKU cannot be blank")
         String sku,
         @NotBlank(message = "Brand cannot be blank")

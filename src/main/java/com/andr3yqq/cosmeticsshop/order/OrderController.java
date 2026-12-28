@@ -1,6 +1,5 @@
 package com.andr3yqq.cosmeticsshop.order;
 
-import com.andr3yqq.cosmeticsshop.exception.ForbiddenException;
 import com.andr3yqq.cosmeticsshop.user.CurrentUserService;
 import com.andr3yqq.cosmeticsshop.user.User;
 import jakarta.validation.Valid;
@@ -60,21 +59,19 @@ public class OrderController {
         return ResponseEntity.ok(orders);
     }
 
-    @PutMapping("/{id}")
+    @PostMapping("/{id}/cancel")
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
-    public ResponseEntity<OrderResponse> updateOrder(@PathVariable Long id, @Valid @RequestBody UpdateOrderRequest request) {
-        Order existingOrder = orderService.getOrderById(id);
+    public ResponseEntity<OrderResponse> cancelOrder(@PathVariable Long id) {
+        currentUserService.requireOwnerOrAdmin(orderService.getOrderById(id).getUser());
 
-        currentUserService.requireOwnerOrAdmin(existingOrder.getUser());
+        return ResponseEntity.ok(orderMapper.toOrderResponse(orderService.cancelOrder(id)));
+    }
 
-        // Non-admin can only request to CANCEL their own PENDING order
-        if (!currentUserService.isAdmin()) {
-            if (!"CANCELLED".equalsIgnoreCase(request.status()) || existingOrder.getStatus() != OrderStatus.PENDING) {
-                throw new ForbiddenException("You can only cancel your own pending orders.");
-            }
-        }
+    @PatchMapping("/{id}/status")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<OrderResponse> updateOrderStatus(@PathVariable Long id, @Valid @RequestBody UpdateOrderStatusRequest request) {
+        currentUserService.requireAdmin();
 
-        Order updatedOrder = orderService.updateOrder(id, request);
-        return ResponseEntity.ok(orderMapper.toOrderResponse(updatedOrder));
+        return ResponseEntity.ok(orderMapper.toOrderResponse(orderService.updateOrderStatus(id, request)));
     }
 }

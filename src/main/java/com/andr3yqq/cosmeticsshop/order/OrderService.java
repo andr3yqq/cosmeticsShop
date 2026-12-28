@@ -7,7 +7,8 @@ import org.springframework.data.domain.Pageable;
 
 public interface OrderService {
     Order createOrder(Long userId, CreateOrderRequest request);
-    Order updateOrder(Long id, UpdateOrderRequest request);
+    Order cancelOrder(Long id);
+    Order updateOrderStatus(Long id, UpdateOrderStatusRequest request);
     Order getOrderById(Long id);
     Page<Order> getOrdersByUserId(Long id, Pageable pageable);
     Page<Order> getAllOrders(Pageable pageable);

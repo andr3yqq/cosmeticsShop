@@ -1,14 +1,9 @@
 package com.andr3yqq.cosmeticsshop.cart;
 
-import java.math.BigDecimal;
-
 public interface CartService {
     Cart createCart(Long userId);
-    Cart updateCart(UpdateCartRequest request);
-    Cart clearCart(Long id);
-    Cart getCartById(Long id);
-    CartItem getCartItemById(Long id);
-    CartItem updateCartItem(UpdateCartItemRequest request);
-    CartItem deleteCartItemById(Long id);
-    BigDecimal getFullCartPrice(CartPriceRequest request);
+    Cart addItem(Long userId, AddCartItemRequest request);
+    Cart updateItem(Long userId, Long itemId, UpdateCartItemRequest request);
+    Cart removeItem(Long userId, Long itemId);
+    void clearCart(Long userId);
 }

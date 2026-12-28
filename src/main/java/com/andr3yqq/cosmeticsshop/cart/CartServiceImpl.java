@@ -8,9 +8,7 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.Optional;
 
 @Service
@@ -18,7 +16,6 @@ import java.util.Optional;
 public class CartServiceImpl implements CartService {
 
     private final CartRepository cartRepository;
-    private final CartItemRepository cartItemRepository;
     private final UserRepository userRepository;
     private final ProductRepository productRepository;
 
@@ -43,120 +40,79 @@ public class CartServiceImpl implements CartService {
 
     @Override
     @Transactional
-    public Cart updateCart(UpdateCartRequest request) {
-        if (request == null || request.id() == null) {
-            throw new IllegalArgumentException("Cart ID must not be null when updating a cart.");
-        }
+    public Cart addItem(Long userId, AddCartItemRequest request) {
+        Product product = productRepository.findById(request.productId())
+                .orElseThrow(() -> new IllegalArgumentException("Product not found with id: " + request.productId()));
 
-        Cart cart = cartRepository.findById(request.id())
-                .orElseThrow(() -> new NotFoundException("Cart not found with id: " + request.id()));
+        createCart(userId);
+        Cart cart = cartRepository.findByUserIdForUpdate(userId)
+                .orElseThrow(() -> new IllegalStateException("Cart not found for user id: " + userId));
 
-        cart.setUpdatedAt(LocalDateTime.now());
-
-        if (cart.getCartItems() == null) {
-            cart.setCartItems(new ArrayList<>());
+        CartItem item = cart.getCartItems().stream()
+                .filter(existing -> existing.getProduct().getId().equals(product.getId()))
+                .findFirst()
+                .orElse(null);
+        if (item == null) {
+            item = new CartItem();
+            item.setCart(cart);
+            item.setProduct(product);
+            item.setQuantity(request.quantity());
+            cart.getCartItems().add(item);
         } else {
-            cart.getCartItems().clear();
+            item.setQuantity(addQuantities(item.getQuantity(), request.quantity()));
         }
-
-        if (request.cartItems() != null) {
-            for (AddCartItemRequest itemRequest : request.cartItems()) {
-                Product product = productRepository.findById(itemRequest.productId())
-                        .orElseThrow(() -> new IllegalArgumentException("Product not found with id: " + itemRequest.productId()));
-                CartItem item = new CartItem();
-                item.setCart(cart);
-                item.setProduct(product);
-                item.setQuantity(itemRequest.quantity());
-                item.setMomentPrice(product.getPrice());
-                cart.getCartItems().add(item);
-            }
-        }
-
-        return cartRepository.save(cart);
-    }
-
-    @Override
-    @Transactional
-    public Cart clearCart(Long id) {
-        if (id == null) {
-            throw new IllegalArgumentException("Cart ID must not be null when clearing a cart.");
-        }
-
-        Cart cart = cartRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Cart not found with id: " + id));
-
-        if (cart.getCartItems() != null) {
-            cart.getCartItems().clear();
-        }
+        item.setMomentPrice(product.getPrice());
         cart.setUpdatedAt(LocalDateTime.now());
 
-        return cartRepository.save(cart);
-    }
-
-    @Override
-    public Cart getCartById(Long id) {
-        return cartRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Cart not found with id: " + id));
-    }
-
-    @Override
-    public CartItem getCartItemById(Long id) {
-        return cartItemRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Cart item not found with id: " + id));
+        return cart;
     }
 
     @Override
     @Transactional
-    public CartItem updateCartItem(UpdateCartItemRequest request) {
-        if (request == null || request.id() == null) {
-            throw new IllegalArgumentException("Cart item ID must not be null when updating a cart item.");
-        }
+    public Cart updateItem(Long userId, Long itemId, UpdateCartItemRequest request) {
+        CartItem item = findItemForUpdate(userId, itemId);
+        item.setQuantity(request.quantity());
+        item.setMomentPrice(item.getProduct().getPrice());
 
-        CartItem cartItem = cartItemRepository.findById(request.id())
-                .orElseThrow(() -> new NotFoundException("Cart item not found with id: " + request.id()));
-
-        cartItem.setQuantity(request.quantity());
-        if (cartItem.getProduct() != null) {
-            cartItem.setMomentPrice(cartItem.getProduct().getPrice());
-        }
-
-        if (cartItem.getCart() != null) {
-            cartItem.getCart().setUpdatedAt(LocalDateTime.now());
-            cartRepository.save(cartItem.getCart());
-        }
-
-        return cartItemRepository.save(cartItem);
+        Cart cart = item.getCart();
+        cart.setUpdatedAt(LocalDateTime.now());
+        return cart;
     }
 
     @Override
     @Transactional
-    public CartItem deleteCartItemById(Long id) {
-        CartItem cartItem = cartItemRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Cart item not found with id: " + id));
+    public Cart removeItem(Long userId, Long itemId) {
+        CartItem item = findItemForUpdate(userId, itemId);
 
-        Cart cart = cartItem.getCart();
-        if (cart != null && cart.getCartItems() != null) {
-            cart.getCartItems().remove(cartItem);
+        Cart cart = item.getCart();
+        cart.getCartItems().remove(item);
+        cart.setUpdatedAt(LocalDateTime.now());
+        return cart;
+    }
+
+    @Override
+    @Transactional
+    public void clearCart(Long userId) {
+        cartRepository.findByUserIdForUpdate(userId).ifPresent(cart -> {
+            cart.getCartItems().clear();
             cart.setUpdatedAt(LocalDateTime.now());
-            cartRepository.save(cart);
-        }
-
-        cartItemRepository.delete(cartItem);
-        return cartItem;
+        });
     }
 
-    @Override
-    public BigDecimal getFullCartPrice(CartPriceRequest request) {
-        if (request == null || request.cartItems() == null) {
-            return BigDecimal.ZERO;
-        }
+    // Looks only inside the user's own cart, so another user's item is simply not found.
+    private CartItem findItemForUpdate(Long userId, Long itemId) {
+        return cartRepository.findByUserIdForUpdate(userId).stream()
+                .flatMap(cart -> cart.getCartItems().stream())
+                .filter(item -> item.getId().equals(itemId))
+                .findFirst()
+                .orElseThrow(() -> new NotFoundException("Cart item not found with id: " + itemId));
+    }
 
-        return request.cartItems().stream()
-                .map(item -> {
-                    Product product = productRepository.findById(item.productId())
-                            .orElseThrow(() -> new IllegalArgumentException("Product not found with id: " + item.productId()));
-                    return product.getPrice().multiply(BigDecimal.valueOf(item.quantity()));
-                })
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    private static int addQuantities(int current, int added) {
+        try {
+            return Math.addExact(current, added);
+        } catch (ArithmeticException e) {
+            throw new IllegalArgumentException("Quantity is too large.");
+        }
     }
 }

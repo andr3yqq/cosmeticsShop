@@ -44,7 +44,7 @@ class ProductServiceImplImageTest {
 
         createRequest = new CreateProductRequest("SKU-123", "Loreal", "Hydrating Cream", null,
                 new BigDecimal("25.99"), 100L, "SKINCARE", "IN_STOCK", List.of(imageRequest), List.of("Organic"));
-        updateRequest = new UpdateProductRequest(1L, "SKU-123", "Loreal", "Hydrating Cream", null,
+        updateRequest = new UpdateProductRequest("SKU-123", "Loreal", "Hydrating Cream", null,
                 new BigDecimal("25.99"), 100L, "SKINCARE", "IN_STOCK", List.of(imageRequest), List.of("Organic"));
 
         product = new Product(
@@ -87,7 +87,7 @@ class ProductServiceImplImageTest {
     void updateProduct_BrandNotFound_ThrowsException() {
         when(brandRepository.findByName("Loreal")).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () -> productService.updateProduct(updateRequest));
+        assertThrows(IllegalArgumentException.class, () -> productService.updateProduct(1L, updateRequest));
         verify(productRepository, never()).save(any());
     }
 
@@ -97,7 +97,7 @@ class ProductServiceImplImageTest {
         when(productRepository.findById(1L)).thenReturn(Optional.of(product));
         when(productRepository.save(any(Product.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Product result = productService.updateProduct(updateRequest);
+        Product result = productService.updateProduct(1L, updateRequest);
 
         assertNotNull(result);
         assertEquals("Loreal", result.getBrand());

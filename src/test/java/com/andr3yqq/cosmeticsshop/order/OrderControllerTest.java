@@ -23,6 +23,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -224,65 +225,72 @@ class OrderControllerTest {
     }
 
     @Test
-    void updateOrder_Success_Admin() throws Exception {
-        mockSecurityContext(adminUser);
-
-        UpdateOrderRequest updateRequest = new UpdateOrderRequest("SHIPPED", null);
-
+    void cancelOrder_Success_Owner() throws Exception {
         when(orderService.getOrderById(10L)).thenReturn(order);
-        when(orderService.updateOrder(eq(10L), any(UpdateOrderRequest.class))).thenReturn(order);
-        
-        when(orderMapper.toOrderResponse(any(Order.class))).thenReturn(responseWithStatus("SHIPPED"));
-
-        mockMvc.perform(put("/api/orders/10")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(updateRequest)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("SHIPPED"));
-    }
-
-    @Test
-    void updateOrder_Success_UserCancelPending() throws Exception {
-        UpdateOrderRequest updateRequest = new UpdateOrderRequest("CANCELLED", null);
-
-        when(orderService.getOrderById(10L)).thenReturn(order); // Order status is PENDING
-        when(orderService.updateOrder(eq(10L), any(UpdateOrderRequest.class))).thenReturn(order);
-        
+        when(orderService.cancelOrder(10L)).thenReturn(order);
         when(orderMapper.toOrderResponse(any(Order.class))).thenReturn(responseWithStatus("CANCELLED"));
 
-        mockMvc.perform(put("/api/orders/10")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(updateRequest)))
+        mockMvc.perform(post("/api/orders/10/cancel"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CANCELLED"));
     }
 
     @Test
-    void updateOrder_Forbidden_UserCannotSetPaid() throws Exception {
-        UpdateOrderRequest updateRequest = new UpdateOrderRequest("PAID", null); // Standard user cannot pay/ship orders directly
-
+    void cancelOrder_Forbidden_NotOwner() throws Exception {
+        User anotherUser = new User();
+        anotherUser.setId(99L);
+        order.setUser(anotherUser);
         when(orderService.getOrderById(10L)).thenReturn(order);
 
-        mockMvc.perform(put("/api/orders/10")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(updateRequest)))
+        mockMvc.perform(post("/api/orders/10/cancel"))
                 .andExpect(status().isForbidden());
+
+        verify(orderService, never()).cancelOrder(any());
     }
 
     @Test
-    void updateOrder_Conflict_InvalidStatusTransition() throws Exception {
+    void updateOrderStatus_Success_Admin() throws Exception {
+        mockSecurityContext(adminUser);
+        when(orderService.updateOrderStatus(10L, new UpdateOrderStatusRequest("SHIPPED"))).thenReturn(order);
+        when(orderMapper.toOrderResponse(any(Order.class))).thenReturn(responseWithStatus("SHIPPED"));
+
+        mockMvc.perform(patchStatus("SHIPPED"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SHIPPED"));
+    }
+
+    @Test
+    void updateOrderStatus_Forbidden_NotAdmin() throws Exception {
+        mockMvc.perform(patchStatus("CANCELLED"))
+                .andExpect(status().isForbidden());
+
+        verify(orderService, never()).updateOrderStatus(any(), any());
+    }
+
+    @Test
+    void updateOrderStatus_MissingStatus_BadRequest() throws Exception {
         mockSecurityContext(adminUser);
 
-        UpdateOrderRequest updateRequest = new UpdateOrderRequest("PAID", null);
+        mockMvc.perform(patch("/api/orders/10/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+    }
 
-        when(orderService.getOrderById(10L)).thenReturn(order);
-        when(orderService.updateOrder(eq(10L), any(UpdateOrderRequest.class)))
+    @Test
+    void updateOrderStatus_Conflict_InvalidStatusTransition() throws Exception {
+        mockSecurityContext(adminUser);
+        when(orderService.updateOrderStatus(eq(10L), any(UpdateOrderStatusRequest.class)))
                 .thenThrow(new InvalidOrderStatusTransitionException(OrderStatus.CANCELLED, OrderStatus.PAID));
 
-        mockMvc.perform(put("/api/orders/10")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(updateRequest)))
+        mockMvc.perform(patchStatus("PAID"))
                 .andExpect(status().isConflict());
+    }
+
+    private MockHttpServletRequestBuilder patchStatus(String status) {
+        return patch("/api/orders/10/status")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(new UpdateOrderStatusRequest(status)));
     }
 
     private static OrderResponse responseWithStatus(String status) {

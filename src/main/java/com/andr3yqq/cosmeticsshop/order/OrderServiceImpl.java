@@ -107,44 +107,48 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
-    public Order updateOrder(Long id, UpdateOrderRequest request) {
-        if (id == null) {
-            throw new IllegalArgumentException("Order ID must not be null when updating an order.");
+    public Order cancelOrder(Long id) {
+        Order order = getOrderById(id);
+        if (order.getStatus() != OrderStatus.PENDING) {
+            throw new ConflictException("Only pending orders can be cancelled.");
         }
-
-        Order order = orderRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Order not found with id: " + id));
-
-        if (request.status() != null) {
-            OrderStatus newStatus;
-            try {
-                newStatus = OrderStatus.valueOf(request.status().toUpperCase());
-            } catch (IllegalArgumentException e) {
-                throw new IllegalArgumentException("Invalid order status: " + request.status());
-            }
-
-            OrderStatus currentStatus = order.getStatus();
-            if (newStatus != currentStatus) {
-                if (!currentStatus.canTransitionTo(newStatus)) {
-                    throw new InvalidOrderStatusTransitionException(currentStatus, newStatus);
-                }
-                if (newStatus == OrderStatus.CANCELLED && order.getOrderItems() != null) {
-                    for (OrderItem orderItem : order.getOrderItems()) {
-                        Product product = orderItem.getProduct();
-                        if (product != null) {
-                            productRepository.restoreStock(product.getId(), orderItem.getQuantity());
-                        }
-                    }
-                }
-                order.setStatus(newStatus);
-            }
-        }
-
-        if (request.paymentMethod() != null && !request.paymentMethod().trim().isEmpty()) {
-            order.setPaymentMethod(request.paymentMethod());
-        }
-
+        changeStatus(order, OrderStatus.CANCELLED);
         return orderRepository.save(order);
+    }
+
+    @Override
+    @Transactional
+    public Order updateOrderStatus(Long id, UpdateOrderStatusRequest request) {
+        Order order = getOrderById(id);
+        changeStatus(order, parseStatus(request.status()));
+        return orderRepository.save(order);
+    }
+
+    private void changeStatus(Order order, OrderStatus newStatus) {
+        OrderStatus currentStatus = order.getStatus();
+        if (newStatus == currentStatus) {
+            return;
+        }
+        if (!currentStatus.canTransitionTo(newStatus)) {
+            throw new InvalidOrderStatusTransitionException(currentStatus, newStatus);
+        }
+        if (newStatus == OrderStatus.CANCELLED && order.getOrderItems() != null) {
+            for (OrderItem orderItem : order.getOrderItems()) {
+                Product product = orderItem.getProduct();
+                if (product != null) {
+                    productRepository.restoreStock(product.getId(), orderItem.getQuantity());
+                }
+            }
+        }
+        order.setStatus(newStatus);
+    }
+
+    private static OrderStatus parseStatus(String status) {
+        try {
+            return OrderStatus.valueOf(status.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Invalid order status: " + status);
+        }
     }
 
     @Override

@@ -72,16 +72,46 @@ class CartServiceConcurrencyTest {
         }
     }
 
+    @RepeatedTest(10)
+    void parallelAddOfSameProduct_keepsOneItemWithBothQuantities() throws Exception {
+        Long productId = createProduct().getId();
+        Long userId = createUser().getId();
+
+        CyclicBarrier startTogether = new CyclicBarrier(2);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Callable<Cart> add = () -> {
+                startTogether.await();
+                return cartService.addItem(userId, new AddCartItemRequest(productId, 2));
+            };
+            Future<Cart> a = pool.submit(add);
+            Future<Cart> b = pool.submit(add);
+            a.get(30, TimeUnit.SECONDS);
+            b.get(30, TimeUnit.SECONDS);
+
+            List<CartItem> items = cartItemRepository.findAll();
+            assertEquals(1, items.size());
+            assertEquals(4, items.getFirst().getQuantity());
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
     @Test
-    void updateCart_withItems_persistsItems() {
-        Product product = productRepository.save(new Product(
-                "SKU-" + UUID.randomUUID(), "Brand", "Lipstick", "desc",
-                new BigDecimal("15.0"), 1L, ProductStatus.IN_STOCK, ProductCategory.values()[0]));
-        Cart cart = cartService.createCart(createUser().getId());
+    void itemChanges_arePersisted() {
+        Long userId = createUser().getId();
+        Cart cart = cartService.addItem(userId, new AddCartItemRequest(createProduct().getId(), 2));
+        cartService.addItem(userId, new AddCartItemRequest(createProduct().getId(), 1));
+        Long itemId = cart.getCartItems().getFirst().getId();
 
-        cartService.updateCart(new UpdateCartRequest(cart.getId(), List.of(new AddCartItemRequest(product.getId(), 2))));
+        cartService.updateItem(userId, itemId, new UpdateCartItemRequest(7));
+        assertEquals(7, cartItemRepository.findById(itemId).orElseThrow().getQuantity());
 
+        cartService.removeItem(userId, itemId);
         assertEquals(1, cartItemRepository.count());
+
+        cartService.clearCart(userId);
+        assertEquals(0, cartItemRepository.count());
     }
 
     @Test
@@ -96,6 +126,12 @@ class CartServiceConcurrencyTest {
         Cart cart = new Cart();
         cart.setUser(user);
         return cart;
+    }
+
+    private Product createProduct() {
+        return productRepository.save(new Product(
+                "SKU-" + UUID.randomUUID(), "Brand", "Lipstick", "desc",
+                new BigDecimal("15.0"), 1L, ProductStatus.IN_STOCK, ProductCategory.values()[0]));
     }
 
     private User createUser() {
