@@ -9,7 +9,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 @Data
@@ -22,8 +22,8 @@ public class DiscountDTO {
     private String description;
     @Positive(message = "Discount percentage must be greater than zero")
     private Double discountPercentage;
-    private LocalDateTime startDate;
-    private LocalDateTime endDate;
+    private Instant startDate;
+    private Instant endDate;
     private List<ProductResponse> appliedToProducts;
     private List<String> appliedToCategories;
     private List<UserResponse> appliedToUsers;

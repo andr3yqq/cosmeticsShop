@@ -1,5 +1,6 @@
 package com.andr3yqq.cosmeticsshop.order;
 
+import com.andr3yqq.cosmeticsshop.address.Address;
 import com.andr3yqq.cosmeticsshop.exception.ConflictException;
 import com.andr3yqq.cosmeticsshop.cart.Cart;
 import com.andr3yqq.cosmeticsshop.cart.CartItem;
@@ -59,6 +60,7 @@ class OrderServiceImplTest {
         user = new User();
         user.setId(1L);
         user.setEmail("user@example.com");
+        user.setAddress(new Address(3L, "123 Street", "Apt 1", "City", "State", "12345", "Country"));
 
         product = new Product();
         product.setId(10L);
@@ -103,6 +105,8 @@ class OrderServiceImplTest {
         assertEquals(user, result.getUser());
         assertEquals("CREDIT_CARD", result.getPaymentMethod());
         assertEquals(OrderStatus.PENDING, result.getStatus());
+        assertEquals(new ShippingAddress("123 Street", "Apt 1", "City", "State", "12345", "Country"),
+                result.getShippingAddress());
         assertNotNull(result.getOrderNumber());
         assertTrue(result.getOrderNumber().matches("ORD-[0-9A-F]{8}"));
         assertEquals(new BigDecimal("40.0"), result.getTotalPrice());
@@ -133,6 +137,19 @@ class OrderServiceImplTest {
 
         assertThrows(IllegalArgumentException.class, () -> orderService.createOrder(1L, createRequest));
 
+        verify(orderRepository, never()).save(any(Order.class));
+    }
+
+    @Test
+    void createOrder_NoAddress_ThrowsException() {
+        user.setAddress(null);
+
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(cartRepository.findByUserId(1L)).thenReturn(Optional.of(cart));
+
+        assertThrows(IllegalArgumentException.class, () -> orderService.createOrder(1L, createRequest));
+
+        verify(productRepository, never()).tryDecrementStock(any(), anyLong());
         verify(orderRepository, never()).save(any(Order.class));
     }
 

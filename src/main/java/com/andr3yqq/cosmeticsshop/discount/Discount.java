@@ -10,7 +10,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 @Entity
@@ -28,8 +28,8 @@ public class Discount {
     private String description;
     @Column(name = "discount_percentage", nullable = false)
     private Double discountPercentage;
-    private LocalDateTime startDate;
-    private LocalDateTime endDate;
+    private Instant startDate;
+    private Instant endDate;
     @ManyToMany
     private List<Product> appliedToProducts;
 

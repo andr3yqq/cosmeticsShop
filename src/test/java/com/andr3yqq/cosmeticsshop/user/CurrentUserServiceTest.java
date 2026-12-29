@@ -37,6 +37,14 @@ class CurrentUserServiceTest {
     }
 
     @Test
+    void get_DeactivatedUser_IsForbidden() {
+        user.setActive(false);
+        authenticate(jwt, "ROLE_USER");
+
+        assertThrows(ForbiddenException.class, currentUserService::get);
+    }
+
+    @Test
     void get_WithoutJwt_Throws() {
         assertThrows(AuthenticationCredentialsNotFoundException.class, currentUserService::get);
 

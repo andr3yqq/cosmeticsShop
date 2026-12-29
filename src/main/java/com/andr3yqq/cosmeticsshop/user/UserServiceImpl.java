@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.security.core.Authentication;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Map;
 
@@ -96,6 +97,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional
     public User updateUser(UpdateUserRequest request) {
         User user = getUserById(request.id());
         user.setFirstName(request.firstName());
@@ -134,9 +136,15 @@ public class UserServiceImpl implements UserService {
         return userRepository.findAll(pageable);
     }
 
+    /**
+     * Deactivates the account instead of deleting it, because orders still refer to the user.
+     */
     @Override
+    @Transactional
     public void deleteUser(Long id) {
-        userRepository.deleteById(id);
+        User user = getUserById(id);
+        user.setActive(false);
+        userRepository.save(user);
     }
 
     private String getClaimBySuffix(Jwt jwt, String suffix) {

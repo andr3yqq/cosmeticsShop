@@ -17,7 +17,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -53,8 +53,8 @@ class AddressControllerTest {
     @BeforeEach
     void setUp() {
         request = new AddressRequest("123 Street", "Apt 1", "City", "State", "12345", "Country");
-        response = new AddressResponse(1L, "123 Street", "Apt 1", "City", "State", "12345", "Country", LocalDateTime.now(), LocalDateTime.now());
-        address = new Address(1L, "123 Street", "Apt 1", "City", "State", "12345", "Country", LocalDateTime.now(), LocalDateTime.now());
+        response = new AddressResponse(1L, "123 Street", "Apt 1", "City", "State", "12345", "Country", Instant.now(), Instant.now());
+        address = new Address(1L, "123 Street", "Apt 1", "City", "State", "12345", "Country");
 
         user = new User("test@example.com", "John", "Doe");
         user.setId(2L);
@@ -68,8 +68,8 @@ class AddressControllerTest {
 
     @Test
     void getMyAddress_Success() throws Exception {
-        user.setAddress(address);
         when(userService.getOrCreateUserFromJwt(any(Jwt.class))).thenReturn(user);
+        when(addressService.getAddressForUser(2L)).thenReturn(address);
         when(addressMapper.toAddressResponse(address)).thenReturn(response);
 
         mockMvc.perform(get("/api/addresses/me")
@@ -79,8 +79,8 @@ class AddressControllerTest {
 
     @Test
     void getMyAddress_NoAddress_ReturnsNotFound() throws Exception {
-        user.setAddress(null);
         when(userService.getOrCreateUserFromJwt(any(Jwt.class))).thenReturn(user);
+        when(addressService.getAddressForUser(2L)).thenThrow(new NotFoundException("Address not found."));
 
         mockMvc.perform(get("/api/addresses/me")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))

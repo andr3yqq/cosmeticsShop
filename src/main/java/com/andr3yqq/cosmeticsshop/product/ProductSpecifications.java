@@ -13,7 +13,7 @@ final class ProductSpecifications {
     }
 
     static Specification<Product> hasBrand(String brand) {
-        return (root, query, cb) -> cb.equal(root.get("brand"), brand);
+        return (root, query, cb) -> cb.equal(root.get("brand").get("name"), brand);
     }
 
     static Specification<Product> hasCategory(ProductCategory category) {

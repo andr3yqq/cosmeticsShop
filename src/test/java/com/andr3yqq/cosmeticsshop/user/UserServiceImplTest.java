@@ -21,7 +21,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.client.ResourceAccessException;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -48,7 +47,7 @@ class UserServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        address = new Address(2L, "123 Street", "Apt 1", "City", "State", "12345", "Country", LocalDateTime.now(), LocalDateTime.now());
+        address = new Address(2L, "123 Street", "Apt 1", "City", "State", "12345", "Country");
         
         updateRequest = new UpdateUserRequest(1L, "test@example.com", "John", "Doe", "123456789", true);
 
@@ -341,11 +340,13 @@ class UserServiceImplTest {
 
 
     @Test
-    void deleteUser_Success() {
-        doNothing().when(userRepository).deleteById(1L);
+    void deleteUser_DeactivatesInsteadOfDeleting() {
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
         userService.deleteUser(1L);
 
-        verify(userRepository, times(1)).deleteById(1L);
+        assertFalse(user.isActive());
+        verify(userRepository).save(user);
+        verify(userRepository, never()).deleteById(any());
     }
 }

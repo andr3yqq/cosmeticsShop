@@ -1,5 +1,7 @@
 package com.andr3yqq.cosmeticsshop.cart;
 
+import com.andr3yqq.cosmeticsshop.brand.Brand;
+import com.andr3yqq.cosmeticsshop.brand.BrandRepository;
 import com.andr3yqq.cosmeticsshop.product.Product;
 import com.andr3yqq.cosmeticsshop.product.ProductCategory;
 import com.andr3yqq.cosmeticsshop.product.ProductRepository;
@@ -46,11 +48,13 @@ class CartServiceConcurrencyTest {
     @Autowired private CartItemRepository cartItemRepository;
     @Autowired private ProductRepository productRepository;
     @Autowired private UserRepository userRepository;
+    @Autowired private BrandRepository brandRepository;
 
     @AfterEach
     void cleanUp() {
         cartRepository.deleteAll();
         productRepository.deleteAll();
+        brandRepository.deleteAll();
         userRepository.deleteAll();
     }
 
@@ -130,12 +134,16 @@ class CartServiceConcurrencyTest {
 
     private Product createProduct() {
         return productRepository.save(new Product(
-                "SKU-" + UUID.randomUUID(), "Brand", "Lipstick", "desc",
+                "SKU-" + UUID.randomUUID(), createBrand(), "Lipstick", "desc",
                 new BigDecimal("15.0"), 1L, ProductStatus.IN_STOCK, ProductCategory.values()[0]));
     }
 
     private User createUser() {
         return userRepository.save(new User(
                 UUID.randomUUID() + "@example.com", "First", "Last"));
+    }
+
+    private Brand createBrand() {
+        return brandRepository.save(new Brand(null, "Brand-" + UUID.randomUUID(), null, null));
     }
 }

@@ -24,7 +24,7 @@ public class Image {
     @Column(name = "type", nullable = false)
     private String type;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "product_id")
     private Product product;
 

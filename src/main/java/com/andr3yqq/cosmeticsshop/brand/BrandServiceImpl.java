@@ -6,6 +6,7 @@ import com.andr3yqq.cosmeticsshop.image.Image;
 import com.andr3yqq.cosmeticsshop.image.ImageRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -79,6 +80,11 @@ public class BrandServiceImpl implements BrandService {
     public void deleteBrand(Long id) {
         Brand brand = brandRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Brand not found with id: " + id));
-        brandRepository.delete(brand);
+        try {
+            brandRepository.delete(brand);
+            brandRepository.flush();
+        } catch (DataIntegrityViolationException e) {
+            throw new ConflictException("Brand " + id + " still has products and cannot be deleted.");
+        }
     }
 }

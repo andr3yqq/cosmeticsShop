@@ -1,6 +1,6 @@
 package com.andr3yqq.cosmeticsshop.address;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 public record AddressResponse(
         Long id,
@@ -10,7 +10,7 @@ public record AddressResponse(
         String state,
         String zipcode,
         String country,
-        LocalDateTime createdAt,
-        LocalDateTime updatedAt
+        Instant createdAt,
+        Instant updatedAt
 ) {
 }

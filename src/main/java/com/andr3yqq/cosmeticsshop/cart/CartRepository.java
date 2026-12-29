@@ -12,6 +12,9 @@ import java.util.Optional;
 public interface CartRepository extends JpaRepository<Cart, Long> {
     Optional<Cart> findByUserId(Long userId);
 
+    @Query("SELECT c FROM Cart c LEFT JOIN FETCH c.cartItems i LEFT JOIN FETCH i.product WHERE c = :cart")
+    Optional<Cart> fetchItems(@Param("cart") Cart cart);
+
     /**
      * Locks the cart row so parallel changes to the same cart run one after another.
      */
@@ -24,8 +27,8 @@ public interface CartRepository extends JpaRepository<Cart, Long> {
      */
     @Modifying(flushAutomatically = true)
     @Query(value = """
-            INSERT INTO carts (user_id, updated_at)
-            VALUES (:userId, CURRENT_TIMESTAMP)
+            INSERT INTO carts (user_id, created_at, updated_at)
+            VALUES (:userId, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
             ON CONFLICT DO NOTHING
             """, nativeQuery = true)
     int insertIfAbsent(@Param("userId") Long userId);

@@ -1,5 +1,6 @@
 package com.andr3yqq.cosmeticsshop.shipment;
 
+import com.andr3yqq.cosmeticsshop.common.BaseEntity;
 import com.andr3yqq.cosmeticsshop.order.Order;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -8,7 +9,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 
 @Entity
 @Getter
@@ -16,11 +16,11 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @NoArgsConstructor
 @Table(name = "shipments")
-public class Shipment {
+public class Shipment extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "order_id")
     private Order order;
     private String address;
@@ -32,18 +32,4 @@ public class Shipment {
     private ShipmentStatus status;
     @Column(precision = 12, scale = 2)
     private BigDecimal shippingCost;
-
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
-
-
-    @PrePersist
-    public void prePersist() {
-        this.createdAt = LocalDateTime.now();
-        this.updatedAt = LocalDateTime.now();
-    }
-    @PreUpdate
-    public void preUpdate() {
-        this.updatedAt = LocalDateTime.now();
-    }
 }

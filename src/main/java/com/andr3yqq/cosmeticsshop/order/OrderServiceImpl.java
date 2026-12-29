@@ -10,14 +10,14 @@ import com.andr3yqq.cosmeticsshop.product.ProductRepository;
 import com.andr3yqq.cosmeticsshop.product.ProductStatus;
 import com.andr3yqq.cosmeticsshop.user.User;
 import com.andr3yqq.cosmeticsshop.user.UserRepository;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -48,13 +48,18 @@ public class OrderServiceImpl implements OrderService {
         Cart cart = cartRepository.findByUserId(userId)
                 .orElseThrow(() -> new NotFoundException("Cart not found for user id: " + userId));
 
+        cartRepository.fetchItems(cart);
         if (cart.getCartItems() == null || cart.getCartItems().isEmpty()) {
             throw new IllegalArgumentException("Cannot place order: Cart is empty.");
+        }
+        if (user.getAddress() == null) {
+            throw new IllegalArgumentException("Cannot place order: Add a shipping address first.");
         }
 
         Order order = new Order();
         order.setUser(user);
         order.setPaymentMethod(request.paymentMethod());
+        order.setShippingAddress(ShippingAddress.from(user.getAddress()));
         order.setStatus(OrderStatus.PENDING);
         order.setOrderNumber(generateOrderNumber());
 
@@ -99,7 +104,7 @@ public class OrderServiceImpl implements OrderService {
 
         // Clear the cart
         cart.getCartItems().clear();
-        cart.setUpdatedAt(LocalDateTime.now());
+        cart.setUpdatedAt(Instant.now());
         cartRepository.save(cart);
 
         return savedOrder;
@@ -164,16 +169,25 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Page<Order> getOrdersByUserId(Long userId, Pageable pageable) {
         if (userId == null) {
             throw new IllegalArgumentException("User ID must not be null.");
         }
-        return orderRepository.findByUserId(userId, pageable);
+        return withItems(orderRepository.findByUserId(userId, pageable));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Page<Order> getAllOrders(Pageable pageable) {
-        return orderRepository.findAll(pageable);
+        return withItems(orderRepository.findAll(pageable));
+    }
+
+    private Page<Order> withItems(Page<Order> orders) {
+        if (orders.hasContent()) {
+            orderRepository.fetchItems(orders.getContent());
+        }
+        return orders;
     }
 
     private String generateOrderNumber() {

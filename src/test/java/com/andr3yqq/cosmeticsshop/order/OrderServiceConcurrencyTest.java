@@ -1,5 +1,9 @@
 package com.andr3yqq.cosmeticsshop.order;
 
+import com.andr3yqq.cosmeticsshop.address.Address;
+import com.andr3yqq.cosmeticsshop.address.AddressRepository;
+import com.andr3yqq.cosmeticsshop.brand.Brand;
+import com.andr3yqq.cosmeticsshop.brand.BrandRepository;
 import com.andr3yqq.cosmeticsshop.exception.ConflictException;
 import com.andr3yqq.cosmeticsshop.cart.Cart;
 import com.andr3yqq.cosmeticsshop.cart.CartItem;
@@ -48,6 +52,8 @@ class OrderServiceConcurrencyTest {
     @Autowired private OrderRepository orderRepository;
     @Autowired private ProductRepository productRepository;
     @Autowired private UserRepository userRepository;
+    @Autowired private BrandRepository brandRepository;
+    @Autowired private AddressRepository addressRepository;
     @Autowired private CartRepository cartRepository;
 
     @AfterEach
@@ -55,13 +61,15 @@ class OrderServiceConcurrencyTest {
         orderRepository.deleteAll();
         cartRepository.deleteAll();
         productRepository.deleteAll();
+        brandRepository.deleteAll();
         userRepository.deleteAll();
+        addressRepository.deleteAll();
     }
 
     @RepeatedTest(10)
     void twoConcurrentOrdersForLastUnit_onlyOneSucceeds() throws Exception {
         Product product = productRepository.save(new Product(
-                "SKU-" + UUID.randomUUID(), "Brand", "Last Lipstick", "desc",
+                "SKU-" + UUID.randomUUID(), createBrand(), "Last Lipstick", "desc",
                 new BigDecimal("15.0"), 1L, ProductStatus.IN_STOCK, ProductCategory.values()[0]));
 
         Long buyerA = createUserWithCart(product, 1);
@@ -100,7 +108,7 @@ class OrderServiceConcurrencyTest {
     @RepeatedTest(10)
     void twoConcurrentCancels_restoreStockOnce() throws Exception {
         Product product = productRepository.save(new Product(
-                "SKU-" + UUID.randomUUID(), "Brand", "Lipstick", "desc",
+                "SKU-" + UUID.randomUUID(), createBrand(), "Lipstick", "desc",
                 new BigDecimal("15.0"), 5L, ProductStatus.IN_STOCK, ProductCategory.values()[0]));
         Long orderId = placeOrder(createUserWithCart(product, 2)).getId();
 
@@ -133,8 +141,10 @@ class OrderServiceConcurrencyTest {
     }
 
     private Long createUserWithCart(Product product, int quantity) {
-        User user = userRepository.save(new User(
-                UUID.randomUUID() + "@example.com", "First", "Last"));
+        User user = new User(UUID.randomUUID() + "@example.com", "First", "Last");
+        user.setAddress(addressRepository.save(
+                new Address(null, "123 Street", null, "City", "State", "12345", "Country")));
+        userRepository.save(user);
 
         Cart cart = new Cart();
         cart.setUser(user);
@@ -147,5 +157,9 @@ class OrderServiceConcurrencyTest {
         cartRepository.save(cart);
 
         return user.getId();
+    }
+
+    private Brand createBrand() {
+        return brandRepository.save(new Brand(null, "Brand-" + UUID.randomUUID(), null, null));
     }
 }

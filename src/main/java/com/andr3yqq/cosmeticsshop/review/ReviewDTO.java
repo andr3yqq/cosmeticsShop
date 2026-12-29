@@ -6,7 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 @Data
 @AllArgsConstructor
@@ -19,5 +19,5 @@ public class ReviewDTO {
     private Long authorId;
     private Long productId;
     private String comment;
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 }

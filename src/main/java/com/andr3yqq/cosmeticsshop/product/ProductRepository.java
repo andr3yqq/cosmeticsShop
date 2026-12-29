@@ -1,13 +1,38 @@
 package com.andr3yqq.cosmeticsshop.product;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+
 public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpecificationExecutor<Product> {
+    @EntityGraph(attributePaths = "brand")
     Product findBySku(String sku);
+
+    @Override
+    @EntityGraph(attributePaths = "brand")
+    Optional<Product> findById(Long id);
+
+    @Override
+    @EntityGraph(attributePaths = "brand")
+    Page<Product> findAll(Specification<Product> spec, Pageable pageable);
+
+    // These two fill the collections of already loaded products with one query each. Joining both
+    // in one query is not possible for List collections, and joining them to a page breaks its LIMIT.
+    @Query("SELECT p FROM Product p LEFT JOIN FETCH p.images WHERE p IN :products")
+    List<Product> fetchImages(@Param("products") Collection<Product> products);
+
+    @Query("SELECT p FROM Product p LEFT JOIN FETCH p.features WHERE p IN :products")
+    List<Product> fetchFeatures(@Param("products") Collection<Product> products);
 
     /**
      * @return 1 if the stock was reserved, 0 if there was not enough stock

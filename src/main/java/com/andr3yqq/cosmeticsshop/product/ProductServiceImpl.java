@@ -1,16 +1,17 @@
 package com.andr3yqq.cosmeticsshop.product;
 
+import com.andr3yqq.cosmeticsshop.brand.Brand;
 import com.andr3yqq.cosmeticsshop.brand.BrandRepository;
 import com.andr3yqq.cosmeticsshop.exception.ConflictException;
 import com.andr3yqq.cosmeticsshop.exception.NotFoundException;
 import com.andr3yqq.cosmeticsshop.image.Image;
 import com.andr3yqq.cosmeticsshop.image.ImageRequest;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -27,15 +28,13 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional
     public Product createProduct(CreateProductRequest request) {
-        if (brandRepository.findByName(request.brand()).isEmpty()) {
-            throw new IllegalArgumentException("Brand not found with name: " + request.brand());
-        }
+        Brand brand = findBrand(request.brand());
         if (productRepository.findBySku(request.sku()) != null) {
             throw new ConflictException("Product with SKU " + request.sku() + " already exists");
         }
         Product product = new Product(
                 request.sku(),
-                request.brand(),
+                brand,
                 request.name(),
                 request.description(),
                 request.price(),
@@ -62,12 +61,10 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional
     public Product updateProduct(Long id, UpdateProductRequest request) {
-        if (brandRepository.findByName(request.brand()).isEmpty()) {
-            throw new IllegalArgumentException("Brand not found with name: " + request.brand());
-        }
+        Brand brand = findBrand(request.brand());
         Product product = getProductById(id);
         product.setSku(request.sku());
-        product.setBrand(request.brand());
+        product.setBrand(brand);
         product.setName(request.name());
         product.setDescription(request.description());
         product.setLastPrice(product.getPrice());
@@ -108,6 +105,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Page<Product> searchProducts(ProductFilter filter, Pageable pageable) {
         List<Specification<Product>> specs = new ArrayList<>();
         if (StringUtils.hasText(filter.brand())) {
@@ -126,22 +124,41 @@ public class ProductServiceImpl implements ProductService {
         if (filter.maxPrice() != null) {
             specs.add(ProductSpecifications.priceAtMost(filter.maxPrice()));
         }
-        return productRepository.findAll(Specification.allOf(specs), pageable);
+        Page<Product> products = productRepository.findAll(Specification.allOf(specs), pageable);
+        loadCollections(products.getContent());
+        return products;
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Product getProductById(Long id) {
-        return productRepository.findById(id)
+        Product product = productRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Product not found with id: " + id));
+        loadCollections(List.of(product));
+        return product;
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Product getProductBySku(String sku) {
         Product product = productRepository.findBySku(sku);
         if (product == null) {
             throw new NotFoundException("Product not found with SKU: " + sku);
         }
+        loadCollections(List.of(product));
         return product;
+    }
+
+    private void loadCollections(List<Product> products) {
+        if (!products.isEmpty()) {
+            productRepository.fetchImages(products);
+            productRepository.fetchFeatures(products);
+        }
+    }
+
+    private Brand findBrand(String name) {
+        return brandRepository.findByName(name)
+                .orElseThrow(() -> new IllegalArgumentException("Brand not found with name: " + name));
     }
 
     // Enum.valueOf puts the fully qualified class name in its message, which would reach the client.

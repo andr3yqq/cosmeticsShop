@@ -1,5 +1,7 @@
 package com.andr3yqq.cosmeticsshop.product;
 
+import com.andr3yqq.cosmeticsshop.brand.Brand;
+import com.andr3yqq.cosmeticsshop.common.BaseEntity;
 import com.andr3yqq.cosmeticsshop.image.Image;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -8,7 +10,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Entity
@@ -17,7 +18,7 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 @Table(name = "products")
-public class Product {
+public class Product extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -25,8 +26,9 @@ public class Product {
     @Column(unique = true, nullable = false)
     private String sku;
 
-    @Column(name="brand", nullable = false)
-    private String brand;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "brand_id", nullable = false)
+    private Brand brand;
 
     @Column(name="name", nullable = false)
     private String name;
@@ -50,17 +52,13 @@ public class Product {
     @Enumerated(EnumType.STRING)
     private ProductStatus status;
 
-    private LocalDateTime createdAt;
-
-    private LocalDateTime updatedAt;
-
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Image> images;
 
     @ElementCollection
     private List<String> features;
 
-    public Product(String sku, String brand, String name, String description, BigDecimal price, Long availableStock, ProductStatus status, ProductCategory category) {
+    public Product(String sku, Brand brand, String name, String description, BigDecimal price, Long availableStock, ProductStatus status, ProductCategory category) {
         this.sku = sku;
         this.brand = brand;
         this.name = name;
@@ -70,16 +68,5 @@ public class Product {
         this.availableStock = availableStock;
         this.status = status;
         this.category = category;
-    }
-
-    @PrePersist
-    public void prePersist() {
-        this.createdAt = LocalDateTime.now();
-        this.updatedAt = LocalDateTime.now();
-    }
-
-    @PreUpdate
-    public void preUpdate() {
-        this.updatedAt = LocalDateTime.now();
     }
 }

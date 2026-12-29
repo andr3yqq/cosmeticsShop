@@ -47,13 +47,24 @@ public class AddressServiceImpl implements AddressService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Address getAddressForUser(Long userId) {
+        return addressRepository.findByUserId(userId)
+                .orElseThrow(() -> new NotFoundException("Address not found."));
+    }
+
+    @Override
     public Address createAddressForUser(Long userId, AddressRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("User not found with id: " + userId));
         Address address = addressMapper.toAddress(request);
         Address savedAddress = addressRepository.save(address);
+        Address previousAddress = user.getAddress();
         user.setAddress(savedAddress);
         userRepository.save(user);
+        if (previousAddress != null) {
+            addressRepository.delete(previousAddress);
+        }
         return savedAddress;
     }
 

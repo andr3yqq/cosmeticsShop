@@ -3,7 +3,7 @@ package com.andr3yqq.cosmeticsshop.product;
 import com.andr3yqq.cosmeticsshop.image.ImageResponse;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 public record ProductResponse(
@@ -17,8 +17,8 @@ public record ProductResponse(
         Long availableStock,
         String category,
         String status,
-        LocalDateTime createdAt,
-        LocalDateTime updatedAt,
+        Instant createdAt,
+        Instant updatedAt,
         List<ImageResponse> images,
         List<String> features
 ) {

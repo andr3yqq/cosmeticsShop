@@ -19,7 +19,11 @@ public class CurrentUserService {
         if (authentication == null || !(authentication.getPrincipal() instanceof Jwt jwt)) {
             throw new AuthenticationCredentialsNotFoundException("Authentication is required.");
         }
-        return userService.getOrCreateUserFromJwt(jwt);
+        User user = userService.getOrCreateUserFromJwt(jwt);
+        if (!user.isActive()) {
+            throw new ForbiddenException("Account is deactivated.");
+        }
+        return user;
     }
 
     public boolean isAdmin() {

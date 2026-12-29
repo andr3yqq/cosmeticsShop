@@ -51,7 +51,7 @@ class ProductServiceImplTest {
 
         product = new Product(
                 "SKU-123",
-                "Loreal",
+                new Brand(1L, "Loreal", null, null),
                 "Hydrating Cream",
                 "Deep hydrating cream for face",
                 new BigDecimal("25.99"),

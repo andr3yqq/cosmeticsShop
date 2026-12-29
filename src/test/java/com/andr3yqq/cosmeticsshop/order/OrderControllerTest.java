@@ -295,6 +295,6 @@ class OrderControllerTest {
 
     private static OrderResponse responseWithStatus(String status) {
         return new OrderResponse(10L, 1L, "ORD-12345", status, new BigDecimal("40.0"), "CREDIT_CARD",
-                List.of(), null, null);
+                null, List.of(), null, null);
     }
 }

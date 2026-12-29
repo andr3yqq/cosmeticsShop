@@ -6,6 +6,7 @@ import com.andr3yqq.cosmeticsshop.image.Image;
 import com.andr3yqq.cosmeticsshop.image.ImageRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -139,6 +140,14 @@ class BrandServiceImplTest {
         brandService.deleteBrand(1L);
 
         verify(brandRepository, times(1)).delete(brand);
+    }
+
+    @Test
+    void deleteBrand_WithProducts_IsConflict() {
+        when(brandRepository.findById(1L)).thenReturn(Optional.of(brand));
+        doThrow(new DataIntegrityViolationException("fk")).when(brandRepository).flush();
+
+        assertThrows(ConflictException.class, () -> brandService.deleteBrand(1L));
     }
 
     @Test

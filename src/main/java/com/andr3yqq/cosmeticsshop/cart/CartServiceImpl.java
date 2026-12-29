@@ -8,7 +8,7 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.Optional;
 
 @Service
@@ -22,6 +22,12 @@ public class CartServiceImpl implements CartService {
     @Override
     @Transactional
     public Cart createCart(Long userId) {
+        Cart cart = getOrCreateCart(userId);
+        cartRepository.fetchItems(cart);
+        return cart;
+    }
+
+    private Cart getOrCreateCart(Long userId) {
         if (userId == null) {
             throw new IllegalArgumentException("User ID must not be null when creating a cart.");
         }
@@ -44,9 +50,10 @@ public class CartServiceImpl implements CartService {
         Product product = productRepository.findById(request.productId())
                 .orElseThrow(() -> new IllegalArgumentException("Product not found with id: " + request.productId()));
 
-        createCart(userId);
+        getOrCreateCart(userId);
         Cart cart = cartRepository.findByUserIdForUpdate(userId)
                 .orElseThrow(() -> new IllegalStateException("Cart not found for user id: " + userId));
+        cartRepository.fetchItems(cart);
 
         CartItem item = cart.getCartItems().stream()
                 .filter(existing -> existing.getProduct().getId().equals(product.getId()))
@@ -62,7 +69,7 @@ public class CartServiceImpl implements CartService {
             item.setQuantity(addQuantities(item.getQuantity(), request.quantity()));
         }
         item.setMomentPrice(product.getPrice());
-        cart.setUpdatedAt(LocalDateTime.now());
+        cart.setUpdatedAt(Instant.now());
 
         return cart;
     }
@@ -75,7 +82,7 @@ public class CartServiceImpl implements CartService {
         item.setMomentPrice(item.getProduct().getPrice());
 
         Cart cart = item.getCart();
-        cart.setUpdatedAt(LocalDateTime.now());
+        cart.setUpdatedAt(Instant.now());
         return cart;
     }
 
@@ -86,7 +93,7 @@ public class CartServiceImpl implements CartService {
 
         Cart cart = item.getCart();
         cart.getCartItems().remove(item);
-        cart.setUpdatedAt(LocalDateTime.now());
+        cart.setUpdatedAt(Instant.now());
         return cart;
     }
 
@@ -95,13 +102,15 @@ public class CartServiceImpl implements CartService {
     public void clearCart(Long userId) {
         cartRepository.findByUserIdForUpdate(userId).ifPresent(cart -> {
             cart.getCartItems().clear();
-            cart.setUpdatedAt(LocalDateTime.now());
+            cart.setUpdatedAt(Instant.now());
         });
     }
 
     // Looks only inside the user's own cart, so another user's item is simply not found.
     private CartItem findItemForUpdate(Long userId, Long itemId) {
-        return cartRepository.findByUserIdForUpdate(userId).stream()
+        Optional<Cart> lockedCart = cartRepository.findByUserIdForUpdate(userId);
+        lockedCart.ifPresent(cartRepository::fetchItems);
+        return lockedCart.stream()
                 .flatMap(cart -> cart.getCartItems().stream())
                 .filter(item -> item.getId().equals(itemId))
                 .findFirst()

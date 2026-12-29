@@ -1,5 +1,7 @@
 package com.andr3yqq.cosmeticsshop.product;
 
+import com.andr3yqq.cosmeticsshop.brand.Brand;
+import com.andr3yqq.cosmeticsshop.brand.BrandRepository;
 import com.andr3yqq.cosmeticsshop.cart.AddCartItemRequest;
 import com.andr3yqq.cosmeticsshop.cart.CartRepository;
 import com.andr3yqq.cosmeticsshop.cart.CartService;
@@ -43,6 +45,7 @@ class ProductServiceIntegrationTest {
     @Autowired private CartService cartService;
     @Autowired private CartRepository cartRepository;
     @Autowired private UserRepository userRepository;
+    @Autowired private BrandRepository brandRepository;
 
     private Product cream;
 
@@ -57,6 +60,7 @@ class ProductServiceIntegrationTest {
     void cleanUp() {
         cartRepository.deleteAll();
         productRepository.deleteAll();
+        brandRepository.deleteAll();
         userRepository.deleteAll();
     }
 
@@ -108,6 +112,11 @@ class ProductServiceIntegrationTest {
         assertTrue(productRepository.existsById(cream.getId()));
     }
 
+    private Brand brandNamed(String name) {
+        return brandRepository.findByName(name)
+                .orElseGet(() -> brandRepository.save(new Brand(null, name, null, null)));
+    }
+
     private List<String> search(String brand, String category, String q, String min, String max) {
         ProductFilter filter = new ProductFilter(brand, category, q,
                 min == null ? null : new BigDecimal(min), max == null ? null : new BigDecimal(max));
@@ -116,7 +125,7 @@ class ProductServiceIntegrationTest {
     }
 
     private Product save(String sku, String brand, String name, String price, ProductCategory category) {
-        Product product = new Product(sku, brand, name, "desc", new BigDecimal(price), 5L, ProductStatus.IN_STOCK, category);
+        Product product = new Product(sku, brandNamed(brand), name, "desc", new BigDecimal(price), 5L, ProductStatus.IN_STOCK, category);
         Image image = new Image(null, "http://example.com/" + sku + ".jpg", "main", "jpg");
         image.setProduct(product);
         product.setImages(new ArrayList<>(List.of(image)));

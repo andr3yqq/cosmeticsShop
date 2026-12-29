@@ -23,7 +23,7 @@ public class Brand {
 
     private String description;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "logo_id")
     private Image logo;
 }

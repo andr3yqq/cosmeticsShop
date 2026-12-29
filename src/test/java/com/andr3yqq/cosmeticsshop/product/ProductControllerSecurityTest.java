@@ -1,5 +1,6 @@
 package com.andr3yqq.cosmeticsshop.product;
 
+import com.andr3yqq.cosmeticsshop.brand.Brand;
 import org.junit.jupiter.api.Assertions;
 import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -69,7 +70,7 @@ class ProductControllerSecurityTest {
 
         product = new Product(
                 "SKU-123",
-                "Loreal",
+                new Brand(1L, "Loreal", null, null),
                 "Hydrating Cream",
                 "Deep hydrating cream",
                 new BigDecimal("25.99"),

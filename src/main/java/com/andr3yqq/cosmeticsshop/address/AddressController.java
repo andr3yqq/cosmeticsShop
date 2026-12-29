@@ -1,6 +1,5 @@
 package com.andr3yqq.cosmeticsshop.address;
 
-import com.andr3yqq.cosmeticsshop.exception.NotFoundException;
 import com.andr3yqq.cosmeticsshop.exception.ForbiddenException;
 import com.andr3yqq.cosmeticsshop.user.CurrentUserService;
 import com.andr3yqq.cosmeticsshop.user.User;
@@ -22,10 +21,7 @@ public class AddressController {
     @GetMapping("/me")
     public ResponseEntity<AddressResponse> getMyAddress() {
         User user = currentUserService.get();
-        if (user.getAddress() == null) {
-            throw new NotFoundException("Address not found.");
-        }
-        return ResponseEntity.ok(addressMapper.toAddressResponse(user.getAddress()));
+        return ResponseEntity.ok(addressMapper.toAddressResponse(addressService.getAddressForUser(user.getId())));
     }
 
     @PostMapping

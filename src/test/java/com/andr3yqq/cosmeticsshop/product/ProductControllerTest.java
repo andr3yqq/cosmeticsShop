@@ -1,5 +1,6 @@
 package com.andr3yqq.cosmeticsshop.product;
 
+import com.andr3yqq.cosmeticsshop.brand.Brand;
 import com.andr3yqq.cosmeticsshop.exception.ConflictException;
 import com.andr3yqq.cosmeticsshop.exception.NotFoundException;
 import tools.jackson.databind.ObjectMapper;
@@ -65,7 +66,7 @@ class ProductControllerTest {
 
         product = new Product(
                 "SKU-123",
-                "Loreal",
+                new Brand(1L, "Loreal", null, null),
                 "Hydrating Cream",
                 "Deep hydrating cream",
                 new BigDecimal("25.99"),

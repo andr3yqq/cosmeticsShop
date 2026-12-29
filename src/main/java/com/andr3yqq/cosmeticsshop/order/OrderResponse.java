@@ -1,7 +1,7 @@
 package com.andr3yqq.cosmeticsshop.order;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 public record OrderResponse(
@@ -11,8 +11,9 @@ public record OrderResponse(
         String status,
         BigDecimal totalPrice,
         String paymentMethod,
+        ShippingAddress shippingAddress,
         List<OrderItemResponse> orderItems,
-        LocalDateTime createdAt,
-        LocalDateTime updatedAt
+        Instant createdAt,
+        Instant updatedAt
 ) {
 }

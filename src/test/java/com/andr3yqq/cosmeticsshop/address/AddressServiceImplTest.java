@@ -10,7 +10,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.LocalDateTime;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -39,7 +38,7 @@ class AddressServiceImplTest {
     @BeforeEach
     void setUp() {
         request = new AddressRequest("123 Street", "Apt 1", "City", "State", "12345", "Country");
-        address = new Address(1L, "123 Street", "Apt 1", "City", "State", "12345", "Country", LocalDateTime.now(), LocalDateTime.now());
+        address = new Address(1L, "123 Street", "Apt 1", "City", "State", "12345", "Country");
         user = new User("test@example.com", "John", "Doe");
         user.setId(2L);
     }
@@ -112,6 +111,20 @@ class AddressServiceImplTest {
         assertEquals(address, user.getAddress());
         verify(userRepository, times(1)).save(user);
         verify(addressRepository, times(1)).save(address);
+    }
+
+    @Test
+    void createAddressForUser_ReplacesAndDeletesPreviousAddress() {
+        Address previous = new Address();
+        user.setAddress(previous);
+        when(userRepository.findById(2L)).thenReturn(Optional.of(user));
+        when(addressMapper.toAddress(request)).thenReturn(address);
+        when(addressRepository.save(address)).thenReturn(address);
+
+        addressService.createAddressForUser(2L, request);
+
+        assertSame(address, user.getAddress());
+        verify(addressRepository).delete(previous);
     }
 
     @Test

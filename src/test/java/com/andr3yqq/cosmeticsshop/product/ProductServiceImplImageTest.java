@@ -49,7 +49,7 @@ class ProductServiceImplImageTest {
 
         product = new Product(
                 "SKU-123",
-                "Loreal",
+                new Brand(1L, "Loreal", null, null),
                 "Hydrating Cream",
                 "Deep hydrating cream for face",
                 new BigDecimal("25.99"),
@@ -78,7 +78,7 @@ class ProductServiceImplImageTest {
         Product result = productService.createProduct(createRequest);
 
         assertNotNull(result);
-        assertEquals("Loreal", result.getBrand());
+        assertEquals("Loreal", result.getBrand().getName());
         assertEquals(1, result.getImages().size());
         verify(productRepository, times(1)).save(any(Product.class));
     }
@@ -100,7 +100,7 @@ class ProductServiceImplImageTest {
         Product result = productService.updateProduct(1L, updateRequest);
 
         assertNotNull(result);
-        assertEquals("Loreal", result.getBrand());
+        assertEquals("Loreal", result.getBrand().getName());
         assertEquals(1, result.getImages().size());
         verify(productRepository, times(1)).save(any(Product.class));
     }
