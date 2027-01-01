@@ -34,7 +34,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 @SpringBootTest(properties = {
         "AUTH0_DOMAIN=https://test-auth0-domain/",
         "AUTH0_AUDIENCE=test-audience",
-        "spring.jpa.hibernate.ddl-auto=create",
         "spring.jpa.show-sql=false"
 })
 class CartServiceConcurrencyTest {
