@@ -17,6 +17,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.test.context.ActiveProfiles;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -28,11 +29,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 @Testcontainers
-@SpringBootTest(properties = {
-        "AUTH0_DOMAIN=https://test-auth0-domain/",
-        "AUTH0_AUDIENCE=test-audience",
-        "spring.jpa.show-sql=false"
-})
+@SpringBootTest
+@ActiveProfiles("test")
 class ProductServiceIntegrationTest {
 
     @Container

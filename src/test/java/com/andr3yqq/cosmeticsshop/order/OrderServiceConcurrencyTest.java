@@ -19,6 +19,7 @@ import org.junit.jupiter.api.RepeatedTest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.test.context.ActiveProfiles;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -36,11 +37,8 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
  * Parallel requests must not oversell stock or restore it twice.
  */
 @Testcontainers
-@SpringBootTest(properties = {
-        "AUTH0_DOMAIN=https://test-auth0-domain/",
-        "AUTH0_AUDIENCE=test-audience",
-        "spring.jpa.show-sql=false"
-})
+@SpringBootTest
+@ActiveProfiles("test")
 class OrderServiceConcurrencyTest {
 
     @Container

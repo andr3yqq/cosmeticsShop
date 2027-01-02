@@ -1,0 +1,11 @@
+spring:
+  config:
+    import: optional:file:auth0.properties
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/cosmeticsShopDB}
+    username: ${DB_USERNAME:cosmet}
+    password: ${DB_PASSWORD:cosmos}
+
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}

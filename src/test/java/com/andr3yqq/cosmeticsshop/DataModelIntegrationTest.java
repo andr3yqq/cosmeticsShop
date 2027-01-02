@@ -24,6 +24,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.test.context.ActiveProfiles;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -40,12 +41,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * open-in-view off, so a relation that was not loaded fails here with LazyInitializationException.
  */
 @Testcontainers
-@SpringBootTest(properties = {
-        "AUTH0_DOMAIN=https://test-auth0-domain/",
-        "AUTH0_AUDIENCE=test-audience",
-        "spring.jpa.show-sql=false",
-        "spring.jpa.properties.hibernate.generate_statistics=true"
-})
+@SpringBootTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
+@ActiveProfiles("test")
 class DataModelIntegrationTest {
 
     @Container
