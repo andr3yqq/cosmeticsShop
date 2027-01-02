@@ -14,7 +14,8 @@ import lombok.Setter;
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
-@Table(name = "reviews")
+@Table(name = "reviews", uniqueConstraints =
+        @UniqueConstraint(name = "uk_reviews_product_id_author_id", columnNames = {"product_id", "author_id"}))
 public class Review extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -68,7 +68,7 @@ class ProductControllerSecurityTest {
         updateRequest = new UpdateProductRequest("SKU-123", "Loreal", "Hydrating Cream", null,
                 new BigDecimal("25.99"), 100L, "SKINCARE", "IN_STOCK", null, null);
         response = new ProductResponse(1L, "SKU-123", "Loreal", "Hydrating Cream", null,
-                new BigDecimal("25.99"), new BigDecimal("25.99"), 100L, "SKINCARE", "IN_STOCK", null, null, null, null);
+                new BigDecimal("25.99"), new BigDecimal("25.99"), 100L, "SKINCARE", "IN_STOCK", null, null, null, null, null);
 
         product = new Product(
                 "SKU-123",

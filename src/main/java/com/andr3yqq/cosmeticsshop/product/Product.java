@@ -8,6 +8,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.Formula;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -57,6 +58,10 @@ public class Product extends BaseEntity {
 
     @ElementCollection
     private List<String> features;
+
+    // Computed by the database on every load; null while the product has no reviews.
+    @Formula("(SELECT ROUND(AVG(r.rating), 1) FROM reviews r WHERE r.product_id = id)")
+    private BigDecimal averageRating;
 
     public Product(String sku, Brand brand, String name, String description, BigDecimal price, Long availableStock, ProductStatus status, ProductCategory category) {
         this.sku = sku;

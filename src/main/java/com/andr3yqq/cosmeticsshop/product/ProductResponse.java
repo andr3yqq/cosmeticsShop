@@ -17,6 +17,7 @@ public record ProductResponse(
         Long availableStock,
         String category,
         String status,
+        BigDecimal averageRating,
         Instant createdAt,
         Instant updatedAt,
         List<ImageResponse> images,
